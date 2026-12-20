@@ -75,8 +75,9 @@ class Settings:
 
     @property
     def scores(self) -> str:
-        s = self.secrets
-        return "langfuse" if s.langfuse_public_key and s.langfuse_secret_key else "off"
+        s = self.secrets  # scores attach to traces, so they need tracing on as well
+        keys = s.langfuse_public_key and s.langfuse_secret_key
+        return "langfuse" if keys and self.otlp_endpoint else "off"
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
