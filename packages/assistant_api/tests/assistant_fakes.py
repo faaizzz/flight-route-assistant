@@ -68,8 +68,10 @@ class RecordingTelemetry:
                 record["output"], record["usage"] = output, usage
 
         record["trace_id"] = Handle.trace_id
-        yield Handle()
-        record["closed"] = True
+        try:
+            yield Handle()
+        finally:
+            record["closed"] = True
 
     async def score(
         self, trace_id: str, name: str, value: float, comment: str | None = None
