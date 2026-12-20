@@ -34,6 +34,7 @@ def fetch(target: Path, commit: str) -> None:
             )
         (target / name).write_bytes(body)
         print(f"{name}: {len(body)} bytes, sha256 ok")
+    (target / "COMMIT").write_text(commit + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

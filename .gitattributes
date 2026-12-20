@@ -1,5 +1,5 @@
 * text=auto eol=lf
 *.sh text eol=lf
-*.dat text eol=lf
+*.dat -text
 *.sse text eol=lf
 *.jsonl text eol=lf

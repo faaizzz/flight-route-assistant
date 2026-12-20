@@ -1,0 +1,61 @@
+{
+  "find_airports": {
+    "description_starts": "Find airports by IATA/ICAO code, city, airport name or count",
+    "has_output_schema": true,
+    "input": {
+      "properties": [
+        "country",
+        "limit",
+        "query"
+      ],
+      "required": []
+    },
+    "read_only": true
+  },
+  "find_direct_routes": {
+    "description_starts": "Direct (non-stop) routes from origin to destination",
+    "has_output_schema": true,
+    "input": {
+      "properties": [
+        "airline",
+        "destination",
+        "destination_country",
+        "limit",
+        "origin",
+        "origin_country"
+      ],
+      "required": [
+        "origin",
+        "destination"
+      ]
+    },
+    "read_only": true
+  },
+  "get_dataset_info": {
+    "description_starts": "Source, license, snapshot dates, counts and limitations of t",
+    "has_output_schema": true,
+    "input": {
+      "properties": [],
+      "required": []
+    },
+    "read_only": true
+  },
+  "suggest_alternative_routes": {
+    "description_starts": "One-stop alternatives via a hub when there is no direct rout",
+    "has_output_schema": true,
+    "input": {
+      "properties": [
+        "destination",
+        "destination_country",
+        "max_results",
+        "origin",
+        "origin_country"
+      ],
+      "required": [
+        "origin",
+        "destination"
+      ]
+    },
+    "read_only": true
+  }
+}

@@ -38,7 +38,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["packages"]
-addopts = "-ra"
+pythonpath = ["packages/route_mcp/tests", "packages/assistant_api/tests", "packages/ui/tests"]
+addopts = "-ra --import-mode=importlib"
 markers = ["eval: behavioural evals against the real LLM (make eval)"]
 
 [tool.importlinter]
