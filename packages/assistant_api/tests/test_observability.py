@@ -129,7 +129,7 @@ async def test_minimal_mode_runs_a_full_turn_and_healthz_says_off():
     assert fb.status_code == 202
 
 
-def test_middleware_noise_spans_are_dropped_but_others_kept():
+def test_middleware_noise_spans_are_dropped_but_others_kept(caplog):
     exp = InMemorySpanExporter()
     provider = TracerProvider()
     provider.add_span_processor(DropMiddlewareSpans(SimpleSpanProcessor(exp)))
@@ -140,3 +140,4 @@ def test_middleware_noise_spans_are_dropped_but_others_kept():
         with tracer.start_as_current_span("execute_task model"):
             pass
     assert sorted(s.name for s in exp.get_finished_spans()) == ["chat_turn", "execute_task model"]
+    assert not [r for r in caplog.records if r.levelname == "ERROR"]  # the SDK logs processor bugs

@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from opentelemetry import trace
+from opentelemetry.sdk.trace import SpanProcessor
 from opentelemetry.trace import Tracer
 
 from assistant_api.domain import TurnContext
@@ -21,7 +22,7 @@ log = logging.getLogger(__name__)
 ScoreSink = Callable[[str, str, float, "str | None"], Awaitable[None]]
 
 
-class DropMiddlewareSpans:
+class DropMiddlewareSpans(SpanProcessor):
     """SpanProcessor wrapper: drops the ~20 per-turn 'execute_task <X>Middleware.<hook>' spans that
     the LangChain instrumentation emits for the limit middlewares, so traces stay readable."""
 
@@ -30,6 +31,9 @@ class DropMiddlewareSpans:
 
     def on_start(self, span: Any, parent_context: Any = None) -> None:
         self._inner.on_start(span, parent_context)
+
+    def _on_ending(self, span: Any) -> None:
+        self._inner._on_ending(span)
 
     def on_end(self, span: Any) -> None:
         if "Middleware." not in span.name:
