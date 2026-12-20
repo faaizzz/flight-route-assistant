@@ -18,7 +18,7 @@ from opentelemetry.instrumentation.langchain import LangchainInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from route_fakes import fixture_discovery
+from route_fakes import discovery
 from route_mcp.adapters.mcp_server import build_server
 from stub_llm import ROUND1, ROUND2, StubLLM
 
@@ -39,7 +39,7 @@ def exporter():
 async def test_one_turn_is_one_trace_across_assistant_and_route_mcp(exporter):
     with StubLLM([ROUND1, ROUND2]) as stub:
         settings = Settings(llm_base_url=stub.url, secrets=Secrets(api_key="k"))
-        runtime = LangChainAgentRuntime(settings, "p", build_server(fixture_discovery()))
+        runtime = LangChainAgentRuntime(settings, "p", build_server(discovery()))
         chat = ChatTurn(runtime, OtelTelemetry(), 20)
         async with runtime.lifespan():
             exporter.clear()  # startup (tools/list) is its own trace, not part of a turn
@@ -114,7 +114,7 @@ async def test_minimal_mode_runs_a_full_turn_and_healthz_says_off():
     """No OTEL endpoint, no Langfuse keys: the app works exactly the same (make test-minimal)."""
     with StubLLM([ROUND1, ROUND2]) as stub:
         settings = Settings.from_env({"LLM_BASE_URL": stub.url, "API_KEY": "k"})
-        app = create_app(settings, mcp_target=build_server(fixture_discovery()))
+        app = create_app(settings, mcp_target=build_server(discovery()))
         async with (
             app.router.lifespan_context(app),
             httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c,

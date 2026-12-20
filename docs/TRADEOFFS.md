@@ -16,6 +16,17 @@
 - **Packaging:** one multi-stage multi-arch Dockerfile, compose with healthchecks, non-root and
   read-only containers, the dataset only in the route-mcp image.
 
+## Decisions that changed the plan
+
+- **The dataset is committed, not downloaded at build time** (`data/openflights/`, about 3.9 MB). The
+  plan first said "fetched at build time, never committed". Committing it gives reproducible, offline
+  builds (nothing to fetch from GitHub, the pinned bytes are the bytes in git, with `SHA256SUMS`), and
+  lets every test run on the real data instead of a slice. Cost: 3.9 MB in git history. Licence: the
+  data stays under ODbL 1.0 (attribution and share-alike if redistributed or adapted) while the code is
+  MIT; `data/openflights/README.md` records source, commit, snapshot dates and licence, and `-text` in
+  `.gitattributes` keeps `routes.dat` byte-exact (CRLF). `scripts/fetch_data.py` is an optional
+  verify/refresh tool.
+
 ## Deferred (on purpose, cheapest to add first)
 
 | Item | Why deferred | Where it plugs in |
@@ -69,7 +80,6 @@
 | D8 | `eval_cli` adapter is the entry point | `python -m assistant_api eval` calls `bootstrap.eval_main()`; `eval_cli.py` holds loading and reporting | An adapter may not import the composition root (layers contract). |
 | D9 | Trace-level input/output via Langfuse attributes | The installed Langfuse SDK (5.3) defines `langfuse.trace.name`, `session.id`, tags and observation input/output, but no trace-level input/output. We set observation input/output on `chat_turn` and on the HTTP request span (the trace root, created by FastAPI's built-in telemetry). | Checked in the installed package, verified in Langfuse. |
 | D10 | n/a | The ~20 `execute_task <X>Middleware.<hook>` spans per turn are dropped by a small span-processor wrapper. | Readable traces. |
-| D11 | Dataset never committed | A slice of about 100 airports and 3,600 routes (ODbL, attributed) is committed under `packages/route_mcp/tests/fixtures/` | The plan itself asks for fixtures cut from the real files. |
 | D12 | `.env.example` default tracing on (Langfuse endpoint) | Endpoint empty by default; the Langfuse URL is a comment | A fresh clone with placeholder credentials should not export traces. |
 | D13 | n/a | An exact code that names an airport with no routes (the new `IST`) returns a warning and the same city's airports that do have routes. Known single-airport staleness notes (SXF, TXL, ISL) travel with results. | The airport table is newer than the routes. |
 | D14 | `ASSISTANT_MAX_TOOL_ROUNDS` (early plan) | `ASSISTANT_MAX_MODEL_CALLS=6` and `ASSISTANT_MAX_TOOL_CALLS=10`, as the plan's later config table says | Reviewer finding F6 |

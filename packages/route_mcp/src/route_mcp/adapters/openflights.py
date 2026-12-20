@@ -98,7 +98,7 @@ class InMemoryRouteData:
 
 
 def dataset_version(data_dir: Path) -> str:
-    """'openflights@<short commit>', from the COMMIT file written by scripts/fetch_data.py."""
+    """'openflights@<short commit>', from the COMMIT file next to the data files."""
     marker = Path(data_dir) / "COMMIT"
     commit = marker.read_text(encoding="utf-8").strip() if marker.exists() else ""
     return f"openflights@{commit[:7]}" if commit else "openflights@unknown"

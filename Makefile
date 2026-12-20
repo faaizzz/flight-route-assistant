@@ -10,7 +10,7 @@ down:
 logs:
 	docker compose logs -f
 
-data:
+data:  # verify the committed OpenFlights data against SHA256SUMS
 	uv run python scripts/fetch_data.py
 
 lint:

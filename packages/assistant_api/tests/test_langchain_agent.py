@@ -17,7 +17,7 @@ from assistant_api.domain import (
 )
 from assistant_api.use_cases import ChatTurn
 from assistant_fakes import RecordingTelemetry
-from route_fakes import fixture_discovery
+from route_fakes import discovery
 from route_mcp.adapters.mcp_server import build_server
 from stub_llm import ROUND1, ROUND2, StubLLM
 
@@ -30,7 +30,7 @@ def settings(url: str, **kw) -> Settings:
 
 async def run(stub, message="Can I fly from Berlin to Lisbon directly?", **kw):
     runtime = LangChainAgentRuntime(
-        settings(stub.url, **kw), "You are a test assistant.", build_server(fixture_discovery())
+        settings(stub.url, **kw), "You are a test assistant.", build_server(discovery())
     )
     async with runtime.lifespan():
         assert runtime.ready()
@@ -97,7 +97,7 @@ async def test_model_call_limit_becomes_a_limit_exceeded_failure_not_text():
 
 async def test_llm_http_error_surfaces_to_chat_turn_as_failed():
     with StubLLM([500, 500, 500]) as stub:
-        runtime = LangChainAgentRuntime(settings(stub.url), "p", build_server(fixture_discovery()))
+        runtime = LangChainAgentRuntime(settings(stub.url), "p", build_server(discovery()))
         async with runtime.lifespan():
             out = [e async for e in ChatTurn(runtime, RecordingTelemetry(), 20).run([], "hi", CTX)]
     assert isinstance(out[-1], Failed) and out[-1].code == "runtime_error" and out[-1].retryable
@@ -105,7 +105,7 @@ async def test_llm_http_error_surfaces_to_chat_turn_as_failed():
 
 async def test_one_shared_mcp_client_survives_concurrent_turns():
     with StubLLM([ROUND1, ROUND1, ROUND1, ROUND2, ROUND2, ROUND2]) as stub:
-        runtime = LangChainAgentRuntime(settings(stub.url), "p", build_server(fixture_discovery()))
+        runtime = LangChainAgentRuntime(settings(stub.url), "p", build_server(discovery()))
         async with runtime.lifespan():
 
             async def one():

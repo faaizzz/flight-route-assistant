@@ -31,8 +31,8 @@ cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 docker compose up --build
 ```
 
-Open **http://localhost:8501**. The first build downloads the OpenFlights data (pinned commit,
-sha256-verified) inside Docker; later starts are fast. Stop with `Ctrl+C` / `docker compose down`.
+Open **http://localhost:8501**. The OpenFlights data is part of the repository (`data/openflights/`),
+so the build needs no download of it. Stop with `Ctrl+C` / `docker compose down`.
 
 Try these (they are also buttons in the sidebar):
 
@@ -65,7 +65,7 @@ The MCP server itself is on `http://localhost:8001/mcp` (MCP Inspector, Claude D
 | `make up` | `docker compose up --build` |
 | `make down` | `docker compose down` |
 | `make logs` | `docker compose logs -f` |
-| `make data` | `uv run python scripts/fetch_data.py` (only needed for local runs and the full-data tests) |
+| `make data` | `uv run python scripts/fetch_data.py` (verifies the committed data against `SHA256SUMS`; `--remote` compares with the pinned upstream commit) |
 | `make lint` | `uv run ruff check && uv run ruff format --check && uv run lint-imports` |
 | `make test` | `uv run pytest` |
 | `make check` | lint + test |
@@ -81,13 +81,12 @@ Install [uv](https://docs.astral.sh/uv/) (it downloads Python 3.12 by itself), t
 
 ```bash
 uv sync                          # creates .venv with all three packages
-uv run python scripts/fetch_data.py   # optional: enables the tests on the full dataset
+uv run python scripts/fetch_data.py   # optional: verify the committed data checksums
 uv run pytest                    # 130+ tests, no network, no API key needed
 uv run ruff check && uv run ruff format --check && uv run lint-imports
 ```
 
-Run a service outside Docker, for example: `uv run python -m route_mcp` (needs `data/raw` from the fetch
-script), `MCP_URL=http://localhost:8000/mcp uv run --env-file .env uvicorn --factory assistant_api.bootstrap:create_app`,
+Run a service outside Docker, for example: `uv run python -m route_mcp` (reads the committed `data/openflights`), `MCP_URL=http://localhost:8000/mcp uv run --env-file .env uvicorn --factory assistant_api.bootstrap:create_app`,
 `uv run python -m ui`.
 
 ## Observability (optional, off by default)
@@ -136,7 +135,6 @@ port is taken. Secrets (`API_KEY`, `LANGFUSE_*`) are only passed to the services
 | `curl http://localhost:8090/healthz` shows `"ready": false` | assistant-api cannot reach route-mcp yet: `docker compose logs route-mcp` |
 | "port is already allocated" | change `UI_PORT`, `ASSISTANT_PUBLISH_PORT` or `ROUTE_MCP_PUBLISH_PORT` in `.env` |
 | Answers fail with an LLM error | wrong `API_KEY`/`LLM_MODEL`, or no credit; the log line names the HTTP status |
-| Build cannot download the data | the build needs internet access to `raw.githubusercontent.com` once |
 | No traces in the backend | sidebar must say `Tracing: otlp`; check endpoint/headers; exporter errors are logged, never shown to users |
 | Windows: scripts fail with `\r` errors | `.gitattributes` forces LF; re-clone or `git add --renormalize .` |
 
@@ -155,8 +153,9 @@ Health endpoints: route-mcp `GET :8001/healthz` (data loaded), assistant-api `GE
 
 **Attribution.** Contains information from OpenFlights.org, made available under the
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The data is
-downloaded at build time and not stored in this repository; `packages/route_mcp/tests/fixtures/`
-holds a small slice of it for tests.
+committed byte-exact in `data/openflights/` (about 3.9 MB, with checksums and a licence note; see
+`data/openflights/README.md`) and copied into the route-mcp image only. The ODbL applies to that
+directory (attribution and share-alike if you redistribute or adapt the database); the code stays MIT.
 
 ## Repository layout
 
@@ -167,4 +166,4 @@ packages/ui/             Streamlit client (no domain logic)
 docs/  evals/  scripts/  research/ (recorded LLM streams, data analysis)  Dockerfile  docker-compose.yml
 ```
 
-Code is licensed under MIT (see `LICENSE`); the data keeps its ODbL license.
+Code is licensed under MIT (see `LICENSE`); `data/openflights/` keeps its ODbL 1.0 licence.

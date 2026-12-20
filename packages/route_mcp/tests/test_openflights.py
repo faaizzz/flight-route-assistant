@@ -1,61 +1,71 @@
+import hashlib
 from pathlib import Path
 
 import pytest
-from route_fakes import FIXTURES, fixture_data
+from route_fakes import DATA_DIR, openflights_data
 from route_mcp.adapters.openflights import DataError, dataset_version, load
 
 
 def test_istanbul_routes_join_by_airport_id_not_iata():
-    d = fixture_data()
+    d = openflights_data()
     old, new = d.airport("ISL"), d.airport("IST")  # Ataturk was filed as 'IST' in routes.dat
     assert old.id == 1701 and new.id != old.id
-    assert d.route_count(old.id) > 0
+    assert d.route_count(old.id) > 700
     assert d.route_count(new.id) == 0
-    assert d.stats()["route_endpoints_where_id_and_code_disagree"] > 0
+    assert d.stats()["route_endpoints_where_id_and_code_disagree"] == 727
 
 
 def test_airport_without_iata_is_reachable_by_id_and_icao():
-    d = fixture_data()
-    inc = d.airport("ZLIC")
+    d = openflights_data()
+    inc = d.airport("ZLIC")  # Yinchuan
     assert inc is not None and inc.iata is None
-    assert d.route_count(inc.id) > 0
+    assert d.route_count(inc.id) > 100
 
 
 def test_null_airline_id_keeps_the_raw_code():
-    d = fixture_data()
+    d = openflights_data()
     rows = [r for a in d.airports() for r in d.routes_from(a.id) if r.airline_id is None]
-    assert rows and "WT" in {r.airline_code for r in rows}
+    assert len(rows) > 400 and "WT" in {r.airline_code for r in rows}
 
 
 def test_stops_codeshare_and_self_loop():
-    d = fixture_data()
+    d = openflights_data()
     routes = [r for a in d.airports() for r in d.routes_from(a.id)]
-    assert any(r.stops == 1 for r in routes)
+    assert sum(r.stops == 1 for r in routes) == 11
     assert any(r.codeshare for r in routes) and any(not r.codeshare for r in routes)
     assert all(r.src != r.dst for r in routes)
     assert d.stats()["routes_self_loops"] == 1
 
 
-def test_unresolvable_endpoints_are_counted_not_loaded():
-    s = fixture_data().stats()
-    assert s["routes_skipped"] == 6
+def test_load_counts_match_the_data_analysis():
+    s = openflights_data().stats()
+    assert (s["airports"], s["airlines"], s["routes_in_file"]) == (7698, 6162, 67663)
+    assert s["routes_skipped"] == 571
     assert s["routes"] == s["routes_in_file"] - s["routes_skipped"] - s["routes_self_loops"]
 
 
 def test_routes_file_is_crlf_and_still_parses():
-    raw = (FIXTURES / "routes.dat").read_bytes()
-    assert raw.count(b"\r\n") == raw.count(b"\n") > 100
-    assert fixture_data().stats()["routes_in_file"] == raw.count(b"\r\n")
+    raw = (DATA_DIR / "routes.dat").read_bytes()
+    assert raw.count(b"\r\n") == raw.count(b"\n") == 67663
+    assert openflights_data().stats()["routes_in_file"] == 67663
+
+
+def test_committed_files_match_their_checksums():
+    """Guards byte-exactness (git must not rewrite line endings): SHA256SUMS is the reference."""
+    sums = dict(reversed(ln.split()) for ln in (DATA_DIR / "SHA256SUMS").read_text().splitlines())
+    assert set(sums) == {"airports.dat", "airlines.dat", "routes.dat"}
+    for name, digest in sums.items():
+        assert hashlib.sha256((DATA_DIR / name).read_bytes()).hexdigest() == digest, name
 
 
 def test_empty_city_and_case_variants_are_loaded_as_is():
-    d = fixture_data()
+    d = openflights_data()
     assert d.airport("DWD").city == ""
-    assert {a.city for a in d.airports() if a.city.lower() == "bristol"} >= {"Bristol"}
+    assert {a.city for a in d.airports() if a.city.lower() == "bristol"} == {"BRISTOL", "Bristol"}
 
 
 def test_airline_active_flag():
-    d = fixture_data()
+    d = openflights_data()
     tp = next(
         a for a in (d.airline(i) for i in range(1, 6000)) if a and a.iata == "TP" and a.active
     )

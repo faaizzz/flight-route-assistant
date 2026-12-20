@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
-from route_fakes import fixture_discovery
+from route_fakes import discovery
 from route_mcp.adapters.mcp_server import build_server
 from starlette.testclient import TestClient
 
@@ -14,7 +14,7 @@ SNAPSHOT = Path(__file__).parent / "snapshots" / "tools.json"
 
 @pytest.fixture
 async def client():
-    async with Client(build_server(fixture_discovery())) as c:
+    async with Client(build_server(discovery())) as c:
         yield c
 
 
@@ -70,9 +70,9 @@ async def test_dataset_info_tool(client):
 
 
 def test_healthz_reports_dataset_version():
-    app = build_server(fixture_discovery()).http_app(path="/mcp", stateless_http=True)
+    app = build_server(discovery()).http_app(path="/mcp", stateless_http=True)
     with TestClient(app) as http:
         body = http.get("/healthz").json()
     assert body["status"] == "ok"
-    assert body["dataset_version"] == "openflights@test"
+    assert body["dataset_version"] == "openflights@2e38b7b"
     assert body["counts"]["airports"] > 50

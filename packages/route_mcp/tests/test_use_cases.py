@@ -1,5 +1,5 @@
 import pytest
-from route_fakes import fixture_discovery
+from route_fakes import discovery
 from route_mcp.domain import InvalidQuery
 
 ENVELOPE_KEYS = {
@@ -10,7 +10,7 @@ ENVELOPE_KEYS = {
 
 @pytest.fixture(scope="module")
 def rd():
-    return fixture_discovery()
+    return discovery()
 
 
 def test_berlin_to_lisbon(rd):
@@ -26,7 +26,7 @@ def test_berlin_to_lisbon(rd):
     assert sorted(out["resolved"]["origin"]) == ["SXF", "TXL"]
     assert out["resolved"]["destination"] == ["LIS"]
     assert any("closed in 2020" in w.lower() for w in out["warnings"])  # SXF note
-    assert out["dataset_version"] == "openflights@test"
+    assert out["dataset_version"] == "openflights@2e38b7b"
 
 
 def test_airline_names_come_from_the_airline_id(rd):
@@ -150,5 +150,5 @@ def test_dataset_info(rd):
     out = rd.dataset_info()
     info = out["results"][0]
     assert "ODbL" in info["license"]
-    assert info["counts"]["routes_skipped"] == 6
+    assert info["counts"]["routes_skipped"] == 571
     assert any("Berlin Brandenburg" in x for x in info["limitations"])

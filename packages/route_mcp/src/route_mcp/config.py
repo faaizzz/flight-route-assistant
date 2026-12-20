@@ -22,7 +22,7 @@ class Settings:
     def from_env(cls, env: dict[str, str] | None = None) -> Settings:
         env = dict(os.environ) if env is None else env
         return cls(
-            data_dir=Path(env.get("OPENFLIGHTS_DATA_DIR") or "data/raw"),
+            data_dir=Path(env.get("OPENFLIGHTS_DATA_DIR") or "data/openflights"),
             transport=(env.get("ROUTE_MCP_TRANSPORT") or "http").lower(),
             host=env.get("ROUTE_MCP_HOST") or "0.0.0.0",  # noqa: S104 (container service)
             port=int(env.get("ROUTE_MCP_PORT") or 8000),

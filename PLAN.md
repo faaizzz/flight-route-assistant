@@ -234,7 +234,7 @@ The agent loop is exactly what LangGraph will own and grow (routing, subgraphs, 
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (empty → tracing off), `OTEL_EXPORTER_OTLP_TRACES_HEADERS`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`, `OTEL_TRACES_SAMPLER(_ARG)`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_SERVICE_NAME` (set per service in compose) | OTel SDK, standard variables (both backends) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` (empty keys → scores off) | `langfuse_scores.py` only |
 | `EVAL_MIN_PASS_RATE` | `eval_cli` |
-| `ROUTE_MCP_TRANSPORT/HOST/PORT` (8000), `OPENFLIGHTS_COMMIT` | route-mcp |
+| `ROUTE_MCP_TRANSPORT/HOST/PORT` (8000), `OPENFLIGHTS_DATA_DIR` | route-mcp |
 | `SECRETS_SOURCE` (`env` now; `aws-secrets-manager` later) | `config.py` of each backend: secrets (`API_KEY`, `LANGFUSE_*`) are loaded through one small function, separate from plain settings |
 | `UI_PORT`, `ASSISTANT_API_URL` | ui |
 | `LOG_LEVEL`, `LOG_FORMAT` | all |
@@ -312,7 +312,7 @@ Two files: `client.py` (SSE v1 reader, `httpx-sse`) and `app.py`.
 | Startup ordering | assistant-api `/healthz` is ready only after the tools load; route-mcp `/healthz` only after the data loads; compose `depends_on: service_healthy` with `python -c` healthchecks against those routes (slim images have no curl) |
 | Shutdown | uvicorn graceful-shutdown timeout (75s) lets in-flight turns finish; `telemetry.flush()` in the lifespan |
 | Idle streams | SSE keep-alive ping every 15s |
-| Reproducible data | Dataset pinned by commit + checksum, copied into the route-mcp image only |
+| Reproducible data | Dataset **committed byte-exact** (`data/openflights/`, pinned commit + `SHA256SUMS`), copied into the route-mcp image only; builds need no network for data |
 
 ---
 
@@ -321,8 +321,8 @@ Two files: `client.py` (SSE v1 reader, `httpx-sse`) and `app.py`.
 | Layer | What | Doubles |
 |---|---|---|
 | Domain | normalise + aliases, resolve_place ranking/ambiguity (incl. the 10× dominance rule), fuzzy fallback returns candidates, country listing, one-stop search, distances | none |
-| Use cases | RouteDiscovery on fixture data (ok / not_found / ambiguous envelopes); ChatTurn (pass-through, turn timeout, cancellation, runtime error → Failed, Telemetry calls); RecordFeedback; RunEvaluation; scorers | `tests/fakes.py`: FakeAgentRuntime, RecordingTelemetry, in-memory RouteData |
-| route-mcp adapters | `/healthz` (200 + dataset version); openflights loader on the §18 fixture slices (**IST join-by-ID**, null IATA, null airline ID, CRLF, null forms, load checks); mcp_server via the fastmcp in-memory client: `list_tools` snapshot, structured content, InvalidQuery → ToolError | fixtures |
+| Use cases | RouteDiscovery on the committed dataset (ok / not_found / ambiguous envelopes); ChatTurn (pass-through, turn timeout, cancellation, runtime error → Failed, Telemetry calls); RecordFeedback; RunEvaluation; scorers | `tests/fakes.py`: FakeAgentRuntime, RecordingTelemetry, in-memory RouteData |
+| route-mcp adapters | `/healthz` (200 + dataset version); openflights loader on the committed full dataset (**IST join-by-ID**, null IATA, null airline ID, CRLF, null forms, load checks); mcp_server via the fastmcp in-memory client: `list_tools` snapshot, structured content, InvalidQuery → ToolError | fixtures |
 | langchain_agent adapter | real `ChatOpenAI` + `create_agent` with `base_url` pointed at a **~15-line local stub server that replays recorded OpenRouter `.sse` streams** (works whatever the HTTP client: httpx2 or httpx), and route-mcp in memory as the MCP target. Asserts the TurnEvent sequence, the node filter (no reasoning or ToolMessage text in tokens), the limit error and the ToolFinished `ok` flag | recorded `.sse` + stub |
 | http_api | SSE framing (incl. keep-alive ping with a slow FakeAgentRuntime), 429, feedback, healthz, `/ping` Healthy/HealthyBusy via TestClient + FakeAgentRuntime | fakes |
 | Tracing | **`InMemorySpanExporter`**: one turn produces a `chat_turn` root → LLM + tool child spans → fastmcp client span → route-mcp server span, all with **one trace id** (both servers in memory) | in-memory exporter |
@@ -339,7 +339,8 @@ Two files: `client.py` (SSE v1 reader, `httpx-sse`) and `app.py`.
 v3/
   README.md  PLAN.md  LICENSE (MIT)  Makefile  Dockerfile  docker-compose.yml  .env.example  .env (gitignored)
   pyproject.toml                       # uv workspace, Python 3.12, ruff, pytest, import-linter
-  scripts/fetch_data.py                # pinned commit + sha256
+  data/openflights/                    # committed OpenFlights files (ODbL), SHA256SUMS, COMMIT, README with licence
+  scripts/fetch_data.py                # optional: verify the committed files / refresh from the pinned commit
   research/*.sse                       # recorded real OpenRouter streams (round 1 tool call, round 2 answer)
   evals/{cases.yaml, reports/}
   docs/{ARCHITECTURE.md, TRADEOFFS.md, PRESENTATION.md, AI_USAGE.md, sse-v1-transcript.jsonl}
@@ -356,7 +357,7 @@ v3/
 
 ## 11. Docker
 
-- One multi-stage Dockerfile using uv on Python 3.12, with targets `route-mcp`, `assistant-api` and `ui`. Slim base, non-root user (no runtime writes, so `readOnlyRootFilesystem` works), `python -c` healthchecks against `/healthz`. The dataset is fetched in the build stage and **copied into the `route-mcp` target only**.
+- One multi-stage Dockerfile using uv on Python 3.12, with targets `route-mcp`, `assistant-api` and `ui`. Slim base, non-root user (no runtime writes, so `readOnlyRootFilesystem` works), `python -c` healthchecks against `/healthz`. The dataset is **committed in the repo** (`data/openflights/`, about 3.9 MB, ODbL) and `COPY`'d from the build context into the **`route-mcp` target only**: no network access is needed to build.
 - **Multi-arch images** (`docker buildx`, `linux/arm64` + `linux/amd64`, `make images`). AgentCore Runtime runs **ARM64 only**, and Apple Silicon builds arm64 natively.
 - Compose: `route-mcp` (internal, :8000 `/mcp`) ← `assistant-api` (:8080) ← `ui` (:8501).
   - `OTEL_SERVICE_NAME` is set per service (`route-mcp`, `assistant-api`); the `OTEL_*` exporter variables go to **both backends**.
@@ -582,7 +583,7 @@ Null markers are `\N` and `""`; routes.dat uses CRLF line endings. The only free
 | 320 airline IATA codes are shared (e.g. `LH` = Lufthansa and Lufthansa Cargo); 479 routes have a null airline ID | Resolve airlines by ID; show the raw code as a fallback |
 | 21.6% of route rows are codeshares; 3,103 pairs are codeshare-only; 11 routes have `stops=1`; 1 self-loop; the airline `active` flag is unreliable per the docs | Per-route flags + `confidence_note`; direct = `stops == 0` |
 
-**Test fixtures** (small slices of the real files):
+**Test cases** (run on the full committed files, no slices):
 - Berlin→Lisbon = SXF {TP, U2};
 - Berlin expansion (THF has no routes);
 - London, Portland, San Jose, Santiago ambiguity;
@@ -604,7 +605,7 @@ Null markers are `\N` and `""`; routes.dat uses CRLF line endings. The only free
   - Round 2 gets recorded in phase 0, to confirm ChatOpenAI handles the reasoning round-trip.
 - **Agent runtime:** `langchain==1.7.0` `create_agent` on LangGraph 1.3, behind `AgentRuntime`.
 - **MCP:** `langchain.mcp` (fastmcp 4, mcp 2.x) instead of `langchain-mcp-adapters` (mcp < 2); fastmcp 4 also serves route-mcp.
-- **Data:** OpenFlights commit `2e38b7b630b1ad1341e36357ede6eb8b8247d544`. Data is ODbL: fetched at build time, never committed, attributed in the README and in `get_dataset_info`.
+- **Data:** OpenFlights commit `2e38b7b630b1ad1341e36357ede6eb8b8247d544`. **Decision (changed after the first build): the data is committed byte-exact** under `data/openflights/` (about 3.9 MB; `-text` in `.gitattributes` keeps routes.dat's CRLF; `SHA256SUMS` and a licence README beside it) instead of being fetched at build time. Why: reproducible and offline builds, no dependency on GitHub at build time, tests run on the real data. The database stays under ODbL (attributed in the data README, the root README and `get_dataset_info`) while the code is MIT. `scripts/fetch_data.py` verifies the files or refreshes them from the pinned commit.
 - **Public-repo hygiene** (the repo starts private and goes public later; git history is permanent, so these hold from the first commit):
   - **Never committed:** `.env` (all keys), the company's assignment brief, internal identifiers (Langfuse project/key ids), local machine paths, personal email.
   - Commits use the GitHub **no-reply** address (repo-local `user.email`).

@@ -34,7 +34,7 @@ flowchart LR
 - **Why three services:** Streamlit re-runs its script on every interaction, which does not fit a
   long-lived MCP session or a stream. A separate agent service can be called by curl and by the evals,
   and scaled on its own.
-- **The assistant cannot touch the data.** The dataset is copied only into the `route-mcp` image. The
+- **The assistant cannot touch the data.** The dataset (committed byte-exact in `data/openflights/`, ODbL, pinned commit with `SHA256SUMS`) is copied from the build context only into the `route-mcp` image, so builds need no network for data. The
   assistant has no file, dataset or external-system access except the LLM API and the MCP tools.
 - **Contract 1, MCP:** four typed tools with output schemas (`list_tools` is snapshot-tested).
 - **Contract 2, SSE v1:** `token`, `tool_call`, `tool_result`, `final`, `error`; every payload has

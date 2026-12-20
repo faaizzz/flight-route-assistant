@@ -7,4 +7,4 @@
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
-data/raw
+# data/openflights is needed by the route-mcp stage (and only copied into that image)

@@ -20,13 +20,6 @@ RUN uv sync --frozen --no-dev --package assistant-api
 FROM builder-base AS build-ui
 RUN uv sync --frozen --no-dev --package ui
 
-# ---- the dataset: fetched and verified (pinned commit + sha256) in the build, never committed ----
-FROM python:${PYTHON_VERSION}-slim AS data
-ARG OPENFLIGHTS_COMMIT=2e38b7b630b1ad1341e36357ede6eb8b8247d544
-ENV OPENFLIGHTS_COMMIT=${OPENFLIGHTS_COMMIT}
-COPY scripts/fetch_data.py /fetch_data.py
-RUN python /fetch_data.py /data
-
 # ---- runtime base: non-root, no writes at runtime (readOnlyRootFilesystem works) ----------------
 FROM python:${PYTHON_VERSION}-slim AS runtime-base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH"
@@ -37,7 +30,8 @@ USER 10001
 # ---- route-mcp: the ONLY image that contains the dataset ----------------------------------------
 FROM runtime-base AS route-mcp
 COPY --from=build-route-mcp /app/.venv /app/.venv
-COPY --from=data /data /app/data
+# the dataset (ODbL 1.0, committed in the repo): copied into this image only, no network needed
+COPY data/openflights /app/data
 ENV OPENFLIGHTS_DATA_DIR=/app/data ROUTE_MCP_TRANSPORT=http ROUTE_MCP_HOST=0.0.0.0 ROUTE_MCP_PORT=8000 \
     OTEL_SERVICE_NAME=route-mcp
 EXPOSE 8000

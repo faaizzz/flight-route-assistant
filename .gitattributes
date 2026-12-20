@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.sh text eol=lf
-*.dat -text
 *.sse text eol=lf
 *.jsonl text eol=lf
+# OpenFlights data must stay byte-exact (routes.dat has CRLF line endings): never rewrite it
+data/openflights/*.dat -text

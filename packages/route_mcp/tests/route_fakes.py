@@ -1,4 +1,4 @@
-"""Test doubles for route-mcp: a slice of the real files, and a tiny hand-made RouteData."""
+"""Test doubles for route-mcp: the committed OpenFlights data, and a tiny hand-made RouteData."""
 
 from __future__ import annotations
 
@@ -7,22 +7,22 @@ from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
 
-from route_mcp.adapters.openflights import InMemoryRouteData, load
+from route_mcp.adapters.openflights import InMemoryRouteData, dataset_version, load
 from route_mcp.domain import Airline, Airport, Route
 from route_mcp.use_cases import RouteDiscovery
 
-FIXTURES = Path(__file__).parent / "fixtures"
+DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "openflights"
 
 
 @cache
-def fixture_data() -> InMemoryRouteData:
-    """A slice of the real OpenFlights files (see scripts/make_fixtures.py)."""
-    return load(FIXTURES)
+def openflights_data() -> InMemoryRouteData:
+    """The full committed dataset, loaded once per test process (about 0.3 s)."""
+    return load(DATA_DIR)
 
 
 @cache
-def fixture_discovery() -> RouteDiscovery:
-    return RouteDiscovery(fixture_data(), "openflights@test")
+def discovery() -> RouteDiscovery:
+    return RouteDiscovery(openflights_data(), dataset_version(DATA_DIR))
 
 
 class FakeRouteData:

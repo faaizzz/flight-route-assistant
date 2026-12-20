@@ -1,5 +1,5 @@
 import pytest
-from route_fakes import FakeRouteData, airport, fixture_data, routes_to
+from route_fakes import FakeRouteData, airport, openflights_data, routes_to
 from route_mcp.domain import (
     Airport,
     InvalidQuery,
@@ -12,7 +12,7 @@ from route_mcp.domain import (
 
 @pytest.fixture(scope="module")
 def places() -> PlaceIndex:
-    data = fixture_data()
+    data = openflights_data()
     return PlaceIndex(data.airports(), data.route_count)
 
 
@@ -59,7 +59,7 @@ def test_iata_icao_and_name(places):
         ("Köln", {"CGN"}),
         ("Düsseldorf", {"DUS"}),
         ("Nürnberg", {"NUE"}),
-        ("Gothenburg", {"GOT"}),
+        ("Gothenburg", {"GOT", "GSE"}),  # Landvetter and Säve, one metro area
         ("Seville", {"SVQ"}),
         ("Hanover", {"HAJ"}),
         ("Milan", {"LIN", "MXP"}),
@@ -163,7 +163,7 @@ def test_great_circle_distance():
 
 
 def test_one_stop_txl_to_lis():
-    d = fixture_data()
+    d = openflights_data()
     txl, lis = d.airport("TXL"), d.airport("LIS")
     assert d.routes_between(txl.id, lis.id) == ()  # no direct route
     found = find_one_stop(txl, lis, d.routes_from, d.airport_by_id, d.routes_between, limit=5)
