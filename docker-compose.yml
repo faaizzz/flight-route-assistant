@@ -21,6 +21,7 @@ services:
       ROUTE_MCP_HOST: 0.0.0.0
       ROUTE_MCP_PORT: "8000"
     read_only: true
+    tmpfs: [/tmp]
     restart: unless-stopped
 
   assistant-api:
@@ -56,7 +57,10 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    ports:
+      - "127.0.0.1:${ASSISTANT_PUBLISH_PORT:-8090}:8080"  # host port for curl and the smoke test
     read_only: true
+    tmpfs: [/tmp]
     stop_grace_period: 90s
     restart: unless-stopped
 
