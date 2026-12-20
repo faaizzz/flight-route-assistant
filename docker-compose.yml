@@ -1,0 +1,75 @@
+# Run everything with:  docker compose up --build      (needs Docker and a filled .env, see README)
+# Each service gets only the variables it needs (route-mcp never sees the LLM key).
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+  OTEL_EXPORTER_OTLP_TRACES_HEADERS: ${OTEL_EXPORTER_OTLP_TRACES_HEADERS:-}
+  OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: ${OTEL_EXPORTER_OTLP_TRACES_PROTOCOL:-http/protobuf}
+  OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+  OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
+  OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-deployment.environment=local}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_FORMAT: ${LOG_FORMAT:-json}
+
+services:
+  route-mcp:
+    build: { context: ., target: route-mcp }
+    image: flight-route-mcp
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: route-mcp
+      ROUTE_MCP_TRANSPORT: http
+      ROUTE_MCP_HOST: 0.0.0.0
+      ROUTE_MCP_PORT: "8000"
+    read_only: true
+    restart: unless-stopped
+
+  assistant-api:
+    build: { context: ., target: assistant-api }
+    image: flight-assistant-api
+    depends_on:
+      route-mcp: { condition: service_healthy }
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: assistant-api
+      MCP_URL: http://route-mcp:8000/mcp
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      API_KEY: ${API_KEY:?set API_KEY in .env (see .env.example)}
+      LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_FALLBACK_MODELS: ${LLM_FALLBACK_MODELS:-}
+      LLM_PARALLEL_TOOL_CALLS: ${LLM_PARALLEL_TOOL_CALLS:-true}
+      LLM_STREAM_USAGE: ${LLM_STREAM_USAGE:-true}
+      LLM_HTTP_REFERER: ${LLM_HTTP_REFERER:-http://localhost:8501}
+      LLM_APP_TITLE: ${LLM_APP_TITLE:-Flight Route Discovery Assistant}
+      ASSISTANT_MAX_MODEL_CALLS: ${ASSISTANT_MAX_MODEL_CALLS:-6}
+      ASSISTANT_MAX_TOOL_CALLS: ${ASSISTANT_MAX_TOOL_CALLS:-10}
+      ASSISTANT_TOOL_TIMEOUT_SECONDS: ${ASSISTANT_TOOL_TIMEOUT_SECONDS:-5}
+      ASSISTANT_TURN_TIMEOUT_SECONDS: ${ASSISTANT_TURN_TIMEOUT_SECONDS:-60}
+      ASSISTANT_MAX_HISTORY_MESSAGES: ${ASSISTANT_MAX_HISTORY_MESSAGES:-40}
+      ASSISTANT_MAX_CONCURRENT_TURNS: ${ASSISTANT_MAX_CONCURRENT_TURNS:-20}
+      ASSISTANT_PROMPT_VERSION: ${ASSISTANT_PROMPT_VERSION:-v1}
+      ASSISTANT_SSE_PING_SECONDS: ${ASSISTANT_SSE_PING_SECONDS:-15}
+      ASSISTANT_SHUTDOWN_GRACE_SECONDS: ${ASSISTANT_SHUTDOWN_GRACE_SECONDS:-75}
+      SECRETS_SOURCE: ${SECRETS_SOURCE:-env}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    read_only: true
+    stop_grace_period: 90s
+    restart: unless-stopped
+
+  ui:
+    build: { context: ., target: ui }
+    image: flight-ui
+    depends_on:
+      assistant-api: { condition: service_healthy }
+    environment:
+      ASSISTANT_API_URL: http://assistant-api:8080
+      UI_PORT: "8501"
+    ports:
+      - "${UI_PORT:-8501}:8501"
+    read_only: true
+    tmpfs: [/tmp]
+    restart: unless-stopped

@@ -1,0 +1,88 @@
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"Answer","reasoning_details":[{"type":"reasoning.text","text":"Answer","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" with","reasoning_details":[{"type":"reasoning.text","text":" with","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" table.","reasoning_details":[{"type":"reasoning.text","text":" table.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"Yes — in","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" the historical snapshot there","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" was a direct route","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" from Berlin to Lisbon","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":".\n\n| From","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" | To | Airlines","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" | Notes |\n|---|---|---|---|","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"\n| Berlin-Sch","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"önefeld (SXF","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":") | Lisbon","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" –","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" Humberto Delgado (","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"LIS) | TAP","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" Portugal (","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"TP), easyJet (","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"U2) | Neither","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" is codes","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"hare-only |","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"\n\nNote: Berlin was","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" expanded to SXF and TX","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"L (","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"THF has no routes","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"; BER is not in this","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" data),","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" and only","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" SXF shows","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" this","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" route.\n\nData notice","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":": this","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" comes","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" from a historical Open","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"Flights snapshot (routes around","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" June 2014","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":", airports","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" around 2017","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"), not live schedules","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" — check current schedules","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":" with the airline.","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+data: {"id":"gen-1797747106-DI8YwCRryXXgezd5yhJE","object":"chat.completion.chunk","created":1797747106,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Perplexity","service_tier":"auto","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":1046,"completion_tokens":146,"total_tokens":1192,"cost":0.00017115,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.00017115,"upstream_inference_prompt_cost":0.00010983,"upstream_inference_completions_cost":0.00006132},"completion_tokens_details":{"reasoning_tokens":5,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

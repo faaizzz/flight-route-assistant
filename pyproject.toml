@@ -1,0 +1,122 @@
+[project]
+name = "flight-route-assistant"
+version = "0.1.0"
+description = "Flight Route Discovery Assistant: LangChain agent + MCP route server over OpenFlights data"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = ["route-mcp", "assistant-api", "ui"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+route-mcp = { workspace = true }
+assistant-api = { workspace = true }
+ui = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.9",
+    "import-linter>=2.1",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["packages"]
+addopts = "-ra"
+markers = ["eval: behavioural evals against the real LLM (make eval)"]
+
+[tool.importlinter]
+root_packages = ["route_mcp", "assistant_api", "ui"]
+include_external_packages = true
+
+# ---- route-mcp -------------------------------------------------------------
+[[tool.importlinter.contracts]]
+name = "route-mcp: layers (adapters -> application -> domain)"
+type = "layers"
+layers = [
+    "route_mcp.bootstrap",
+    "route_mcp.adapters",
+    "route_mcp.use_cases",
+    "route_mcp.ports",
+    "route_mcp.domain",
+]
+containers = []
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "route-mcp: the core uses the stdlib only"
+type = "forbidden"
+source_modules = ["route_mcp.domain", "route_mcp.ports", "route_mcp.use_cases"]
+forbidden_modules = [
+    "fastmcp", "mcp", "langchain", "langchain_core", "langchain_openai", "langgraph",
+    "openai", "fastapi", "starlette", "pydantic", "httpx", "httpx2", "opentelemetry",
+    "langfuse", "uvicorn",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "route-mcp: adapters do not import each other"
+type = "independence"
+modules = [
+    "route_mcp.adapters.openflights",
+    "route_mcp.adapters.mcp_server",
+    "route_mcp.adapters.otel",
+]
+
+# ---- assistant-api ---------------------------------------------------------
+[[tool.importlinter.contracts]]
+name = "assistant-api: layers (adapters -> application -> domain)"
+type = "layers"
+layers = [
+    "assistant_api.bootstrap",
+    "assistant_api.adapters",
+    "assistant_api.use_cases",
+    "assistant_api.ports",
+    "assistant_api.domain",
+]
+containers = []
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "assistant-api: the core uses the stdlib only"
+type = "forbidden"
+source_modules = ["assistant_api.domain", "assistant_api.ports", "assistant_api.use_cases"]
+forbidden_modules = [
+    "fastmcp", "mcp", "langchain", "langchain_core", "langchain_openai", "langgraph",
+    "openai", "fastapi", "starlette", "sse_starlette", "pydantic", "httpx", "httpx2",
+    "opentelemetry", "langfuse", "uvicorn", "yaml",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "assistant-api: adapters do not import each other"
+type = "independence"
+modules = [
+    "assistant_api.adapters.langchain_agent",
+    "assistant_api.adapters.http_api",
+    "assistant_api.adapters.otel_telemetry",
+    "assistant_api.adapters.langfuse_scores",
+    "assistant_api.adapters.eval_cli",
+]
+
+# ---- services never import each other (wire contracts only) -----------------
+[[tool.importlinter.contracts]]
+name = "services share no Python code"
+type = "independence"
+modules = ["route_mcp", "assistant_api", "ui"]

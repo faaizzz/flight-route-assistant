@@ -1,0 +1,7 @@
+{"event": "tool_call", "data": {"v": 1, "id": "call_1", "name": "find_direct_routes", "arguments": {"origin": "Berlin", "destination": "Lisbon"}}}
+{"event": "tool_result", "data": {"v": 1, "id": "call_1", "ok": true, "summary": "ok: 1 result", "latency_ms": 7, "data": {"status": "ok", "result_count": 1, "results": [{"origin": "SXF", "destination": "LIS", "airlines": ["TP", "U2"]}], "data_notice": "Historical OpenFlights snapshot (routes about June 2014, airports about 2017). Not live schedules."}}}
+{"event": "token", "data": {"v": 1, "text": "Yes, "}}
+{"event": "token", "data": {"v": 1, "text": "in the historical snapshot there was a direct route from Berlin-Schoenefeld (SXF) to Lisbon (LIS), flown by TAP Portugal and easyJet.\n\n"}}
+{"event": "token", "data": {"v": 1, "text": "| From | To | Airlines |\n|---|---|---|\n| SXF | LIS | TP, U2 |\n\n"}}
+{"event": "token", "data": {"v": 1, "text": "Data notice: this is a historical snapshot (routes about June 2014), not live schedules. SXF has since closed; check current schedules."}}
+{"event": "final", "data": {"v": 1, "trace_id": "0af7651916cd43dd8448eb211c80319c", "usage": {"input_tokens": 1046, "output_tokens": 146, "total_tokens": 1192}}}
