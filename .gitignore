@@ -11,3 +11,6 @@ __pycache__/
 # Third-party assignment brief: kept local, never committed (repo will be public)
 Technical_Case_Study_OpenFlights.md
 evals/reports/*.json
+
+# Presentation notes: kept local, not part of the repo
+docs/PRESENTATION.md

@@ -1,5 +1,14 @@
 # Flight Route Discovery Assistant
 
+> **Deliverables**
+>
+> | Deliverable | Where |
+> |---|---|
+> | **Runnable code / working prototype demo** | This repo: `docker compose up --build`, then open http://localhost:8501 ([Quick start](#quick-start-docker-only)). Smoke test: `python scripts/smoke.py` (4 demo questions); eval: **10/10** cases ([Evaluation](#evaluation)) |
+> | **Short setup instructions** | [Quick start (Docker only)](#quick-start-docker-only): Docker plus one API key, on macOS, Linux or Windows; [Local development](#local-development-any-os) for `uv` |
+> | **Architecture explanation / diagram** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system view, hexagon per service, one turn end to end, tool envelope, observability, deployment paths. Short diagram below |
+> | **Notes on tradeoffs, limitations and next steps** | [docs/TRADEOFFS.md](docs/TRADEOFFS.md): implemented, decisions, deferred, **next steps**, known limitations, deviations from the plan |
+
 A small AI assistant that answers questions about **airports and direct flight routes** from the
 public OpenFlights data. A chat UI talks to an assistant service (a LangChain agent), which reaches
 the data **only** through an MCP server that exposes four typed tools.
@@ -16,7 +25,7 @@ Browser ─► ui (Streamlit :8501) ─SSE v1─► assistant-api (:8080) ─MCP
 ```
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/TRADEOFFS.md](docs/TRADEOFFS.md) ·
-[docs/PRESENTATION.md](docs/PRESENTATION.md) · [docs/AI_USAGE.md](docs/AI_USAGE.md) ·
+[docs/AI_USAGE.md](docs/AI_USAGE.md) ·
 [PLAN.md](PLAN.md) (the design this was built from).
 
 ## Quick start (Docker only)

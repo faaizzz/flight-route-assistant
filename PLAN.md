@@ -343,7 +343,7 @@ v3/
   scripts/fetch_data.py                # optional: verify the committed files / refresh from the pinned commit
   research/*.sse                       # recorded real OpenRouter streams (round 1 tool call, round 2 answer)
   evals/{cases.yaml, reports/}
-  docs/{ARCHITECTURE.md, TRADEOFFS.md, PRESENTATION.md, AI_USAGE.md, sse-v1-transcript.jsonl}
+  docs/{ARCHITECTURE.md, TRADEOFFS.md, AI_USAGE.md, sse-v1-transcript.jsonl}   # presentation notes: local only, gitignored
   packages/
     route_mcp/      src/route_mcp/{domain,ports,use_cases,bootstrap,config}.py  adapters/{openflights,mcp_server,otel}.py   tests/
     assistant_api/  src/assistant_api/{domain,ports,use_cases,bootstrap,config}.py
@@ -379,7 +379,7 @@ Workers run phases 1, 2 and 4 **in parallel**. Wall-clock is about **2h15m**, wi
 | 4 | ui (worker, against the SSE transcript) | 20m | renders the transcript; later the live API |
 | ★ | **2h checkpoint: integration** (orchestrator) | 20m | `make up`; the 3 demo questions streamed in the browser |
 | 3 | Observability: `otel_telemetry` + route-mcp `otel` + `langfuse_scores` + RecordFeedback (assistant-api worker) | 15m | one distributed trace (assistant-api + route-mcp) visible in Langfuse; 👍 adds a score; identical app with nothing configured |
-| 5 | RunEvaluation + 8–10 cases (assistant-api worker); README, ARCHITECTURE, TRADEOFFS, PRESENTATION, AI_USAGE (ui-docs worker); **submission** (orchestrator) | 30m | `make eval` prints the pass rate; README runs from a fresh clone; submitted ≥ 24h before the interview |
+| 5 | RunEvaluation + 8–10 cases (assistant-api worker); README, ARCHITECTURE, TRADEOFFS, AI_USAGE (ui-docs worker; presentation notes kept local); **submission** (orchestrator) | 30m | `make eval` prints the pass rate; README runs from a fresh clone; submitted ≥ 24h before the interview |
 
 **Cut order** (first to go): scores + feedback → LangChain auto-instrumentation (keep the turn span) → eval gate + eval scores (keep a few cases as a pytest marker) → 429 → recorded-stream adapter test → stdio transport / Inspector profile.
 
@@ -399,7 +399,7 @@ Each worker owns separate files and gets a brief with a "done when" check.
 
 ---
 
-## 14. Presentation (≤ 30 min) → `docs/PRESENTATION.md`
+## 14. Presentation (≤ 30 min): notes kept local (`docs/PRESENTATION.md`, gitignored, not in the repo)
 
 **1. Demo (10')**: shows how the system retrieves route information (tool boxes visible in the UI).
 1. "Can I fly from Berlin to Lisbon directly?" → in the 2014 snapshot, **yes, from SXF only** (TAP `TP` and easyJet `U2`; TXL had no LIS route). Notice: BER is absent from the data, and SXF/TXL closed in 2020, so check current schedules.

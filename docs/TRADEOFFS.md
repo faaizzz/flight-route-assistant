@@ -41,6 +41,15 @@
 | "Airports near X" (haversine), RAG | not needed for the brief; RAG would only matter for unstructured sources | new tool; a separate `search_knowledge` service |
 | Streaming of model reasoning | not useful to users | never forwarded on purpose |
 
+## Next steps (ranked, for a 2-week internal beta)
+
+1. Deploy (container plus auth) behind SSO for internal users.
+2. Langfuse dashboards and a feedback review loop.
+3. Grow the eval set from real beta transcripts.
+4. Fuzzy/alias resolution driven by logged failures.
+5. A data-freshness spike with a real schedule provider (the most important production gap: a licensed
+   feed such as OAG, Cirium or airline APIs behind the `RouteData` port, with a scheduled refresh job).
+
 ## Known limitations
 
 - **The data is old.** Routes are from about June 2014. The assistant says so everywhere, but it cannot
