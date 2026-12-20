@@ -7,7 +7,7 @@ import httpx
 import pytest
 from assistant_api.adapters.langchain_agent import LangChainAgentRuntime
 from assistant_api.adapters.langfuse_scores import LangfuseScores
-from assistant_api.adapters.otel_telemetry import OtelTelemetry
+from assistant_api.adapters.otel_telemetry import DropMiddlewareSpans, OtelTelemetry
 from assistant_api.bootstrap import build_telemetry, create_app
 from assistant_api.config import Secrets, Settings
 from assistant_api.domain import Completed, TurnContext
@@ -61,8 +61,9 @@ async def test_one_turn_is_one_trace_across_assistant_and_route_mcp(exporter):
     assert any("find_direct_routes" in n for n in by_name), by_name  # tool span(s)
     server_side = [s for s in spans if "tools/call" in s.name or s.name.startswith("tool ")]
     assert server_side, f"no fastmcp spans in {sorted(by_name)}"
-    assert root.attributes["langfuse.trace.input"] == "Berlin to Lisbon?"
-    assert root.attributes["langfuse.trace.output"].startswith("Yes")
+    assert root.attributes["langfuse.trace.name"] == "chat_turn"
+    assert root.attributes["langfuse.observation.input"] == "Berlin to Lisbon?"
+    assert root.attributes["langfuse.observation.output"].startswith("Yes")
     assert root.attributes["session.id"] == "sess-1"
 
 
@@ -126,3 +127,16 @@ async def test_minimal_mode_runs_a_full_turn_and_healthz_says_off():
     assert health["ready"] and health["tracing"] == "off" and health["scores"] == "off"
     assert "event: tool_result" in resp.text and "event: final" in resp.text
     assert fb.status_code == 202
+
+
+def test_middleware_noise_spans_are_dropped_but_others_kept():
+    exp = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(DropMiddlewareSpans(SimpleSpanProcessor(exp)))
+    tracer = provider.get_tracer("t")
+    with tracer.start_as_current_span("chat_turn"):
+        with tracer.start_as_current_span("execute_task ModelCallLimitMiddleware.before_model"):
+            pass
+        with tracer.start_as_current_span("execute_task model"):
+            pass
+    assert sorted(s.name for s in exp.get_finished_spans()) == ["chat_turn", "execute_task model"]

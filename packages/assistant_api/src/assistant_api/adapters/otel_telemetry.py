@@ -21,6 +21,27 @@ log = logging.getLogger(__name__)
 ScoreSink = Callable[[str, str, float, "str | None"], Awaitable[None]]
 
 
+class DropMiddlewareSpans:
+    """SpanProcessor wrapper: drops the ~20 per-turn 'execute_task <X>Middleware.<hook>' spans that
+    the LangChain instrumentation emits for the limit middlewares, so traces stay readable."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+
+    def on_start(self, span: Any, parent_context: Any = None) -> None:
+        self._inner.on_start(span, parent_context)
+
+    def on_end(self, span: Any) -> None:
+        if "Middleware." not in span.name:
+            self._inner.on_end(span)
+
+    def shutdown(self) -> None:
+        self._inner.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return self._inner.force_flush(timeout_millis)
+
+
 def setup_otlp() -> Callable[[], None]:
     """Install the SDK provider with the OTLP/HTTP exporter (configured by OTEL_* env) and the
     LangChain instrumentation. Returns the flush function."""
@@ -30,20 +51,22 @@ def setup_otlp() -> Callable[[], None]:
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     provider = TracerProvider()  # service name, resource, sampler come from OTEL_* env
-    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    provider.add_span_processor(DropMiddlewareSpans(BatchSpanProcessor(OTLPSpanExporter())))
     trace.set_tracer_provider(provider)
     LangchainInstrumentor().instrument()
     return lambda: bool(provider.force_flush(5000))
 
 
 class _Handle:
-    def __init__(self, span: trace.Span) -> None:
+    def __init__(self, span: trace.Span, also: trace.Span) -> None:
         self._span = span
+        self._spans = [span, also]  # `also`: the HTTP request span, the trace root in Langfuse
         self.trace_id = format(span.get_span_context().trace_id, "032x")
 
     def end(self, output: str, usage: dict[str, Any] | None = None) -> None:
-        self._span.set_attribute("langfuse.trace.output", output)
-        self._span.set_attribute("output.value", output)
+        for span in self._spans:
+            span.set_attribute("langfuse.observation.output", output)
+            span.set_attribute("output.value", output)
         for key, value in (usage or {}).items():
             self._span.set_attribute(f"gen_ai.usage.{key}", value)
 
@@ -66,15 +89,17 @@ class OtelTelemetry:
     def turn(self, ctx: TurnContext, input: str):  # noqa: A002
         attrs = {
             **self._attributes,
-            "session.id": ctx.session_id,
-            "langfuse.session.id": ctx.session_id,
-            "langfuse.trace.input": input,
+            "session.id": ctx.session_id,  # attribute names as in the Langfuse SDK 5.x constants
+            "langfuse.trace.name": "chat_turn",
+            "langfuse.observation.input": input,
             "input.value": input,
         }
         if ctx.tags:
             attrs["langfuse.trace.tags"] = list(ctx.tags)
+        root = trace.get_current_span()  # the HTTP span when there is one, else a no-op span
+        root.set_attributes({k: v for k, v in attrs.items() if k != "langfuse.trace.tags"})
         with self._tracer.start_as_current_span("chat_turn", attributes=attrs) as span:
-            yield _Handle(span)
+            yield _Handle(span, root)
 
     async def score(
         self, trace_id: str, name: str, value: float, comment: str | None = None

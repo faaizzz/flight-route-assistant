@@ -20,6 +20,8 @@ services:
       ROUTE_MCP_TRANSPORT: http
       ROUTE_MCP_HOST: 0.0.0.0
       ROUTE_MCP_PORT: "8000"
+    ports:
+      - "127.0.0.1:${ROUTE_MCP_PUBLISH_PORT:-8001}:8000"  # host access for make eval / MCP Inspector
     read_only: true
     tmpfs: [/tmp]
     restart: unless-stopped

@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 
-from assistant_api.adapters import http_api, langchain_agent, langfuse_scores, otel_telemetry
+from assistant_api.adapters import (
+    eval_cli,
+    http_api,
+    langchain_agent,
+    langfuse_scores,
+    otel_telemetry,
+)
 from assistant_api.config import Settings, configure_logging
 from assistant_api.ports import NoopTelemetry, Telemetry
-from assistant_api.use_cases import ChatTurn, RecordFeedback
+from assistant_api.use_cases import ChatTurn, RecordFeedback, RunEvaluation
 
 log = logging.getLogger("assistant_api")
 
@@ -64,3 +73,22 @@ def create_app(settings: Settings | None = None, mcp_target=None) -> FastAPI:
         ping_seconds=settings.sse_ping_seconds,
         lifespan=lifespan,
     )
+
+
+async def _evaluate(settings: Settings, cases_path: Path, reports_dir: Path) -> int:
+    telemetry = build_telemetry(settings)
+    runtime = langchain_agent.LangChainAgentRuntime(settings, settings.prompt_text())
+    chat = ChatTurn(runtime, telemetry, settings.turn_timeout_seconds)
+    run = time.strftime("%Y%m%d-%H%M%S")
+    async with runtime.lifespan():
+        report = await RunEvaluation(chat, telemetry)(eval_cli.load_cases(cases_path), run)
+    telemetry.flush()
+    print(eval_cli.format_report(report))
+    print(f"Report: {eval_cli.write_report(report, reports_dir)}")
+    return 0 if report.pass_rate >= settings.eval_min_pass_rate else 1
+
+
+def eval_main() -> int:
+    settings = Settings.from_env()
+    configure_logging("WARNING", settings.log_format)
+    return asyncio.run(_evaluate(settings, Path("evals/cases.yaml"), Path("evals/reports")))

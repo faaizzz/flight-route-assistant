@@ -11,3 +11,4 @@ data/raw/
 
 # Third-party assignment brief: kept local, never committed (repo will be public)
 Technical_Case_Study_OpenFlights.md
+evals/reports/*.json

@@ -30,8 +30,8 @@ test-minimal:
 smoke:
 	uv run python scripts/smoke.py
 
-eval:
-	uv run python -m assistant_api.adapters.eval_cli
+eval:  # needs the stack up (route-mcp published on localhost:8001)
+	MCP_URL=http://localhost:8001/mcp uv run --env-file .env python -m assistant_api eval
 
 images:
 	docker buildx build --platform linux/amd64,linux/arm64 --target route-mcp -t flight-route-mcp .
