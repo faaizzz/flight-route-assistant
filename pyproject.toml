@@ -56,6 +56,7 @@ layers = [
     "route_mcp.use_cases",
     "route_mcp.ports",
     "route_mcp.domain",
+    "route_mcp.aliases",
 ]
 containers = []
 exhaustive = false
@@ -63,7 +64,7 @@ exhaustive = false
 [[tool.importlinter.contracts]]
 name = "route-mcp: the core uses the stdlib only"
 type = "forbidden"
-source_modules = ["route_mcp.domain", "route_mcp.ports", "route_mcp.use_cases"]
+source_modules = ["route_mcp.domain", "route_mcp.aliases", "route_mcp.ports", "route_mcp.use_cases"]
 forbidden_modules = [
     "fastmcp", "mcp", "langchain", "langchain_core", "langchain_openai", "langgraph",
     "openai", "fastapi", "starlette", "pydantic", "httpx", "httpx2", "opentelemetry",

@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any, Literal, NotRequired, TypedDict
 
+from route_mcp.aliases import AIRPORT_NOTES
 from route_mcp.domain import (
-    AIRPORT_NOTES,
     Airport,
-    Candidate,
     InvalidQuery,
     PlaceIndex,
     Resolution,
@@ -143,6 +142,10 @@ def _limit(value: int, name: str = "limit") -> int:
     return value
 
 
+def _resolved(o: Resolution, d: Resolution) -> dict[str, list[str]]:
+    return {"origin": [a.code for a in o.airports], "destination": [a.code for a in d.airports]}
+
+
 class RouteDiscovery:
     def __init__(self, data: RouteData, dataset_version: str) -> None:
         self.data = data
@@ -178,13 +181,13 @@ class RouteDiscovery:
             })  # fmt: skip
         return sorted(out, key=lambda x: (x["codeshare"], x["name"]))
 
-    def _candidates(self, field: str, res: Resolution) -> list[CandidateInfo]:
-        return [self._cand(field, c) for c in res.candidates]
-
     @staticmethod
-    def _cand(field: str | None, c: Candidate) -> CandidateInfo:
-        return {"input": field, "city": c.city, "country": c.country,
-                "airports": list(c.airports), "route_count": c.route_count}  # fmt: skip
+    def _candidates(field: str, res: Resolution) -> list[CandidateInfo]:
+        return [
+            {"input": field, "city": c.city, "country": c.country, "airports": list(c.airports),
+             "route_count": c.route_count}
+            for c in res.candidates
+        ]  # fmt: skip
 
     def _notes(self, airports: list[Airport]) -> list[str]:
         return [f"{a.code}: {AIRPORT_NOTES[a.iata]}" for a in airports if a.iata in AIRPORT_NOTES]
@@ -271,10 +274,8 @@ class RouteDiscovery:
                 + (f" for airline '{airline}'" if wanted else "")
                 + ". suggest_alternative_routes can look for one-stop options."
             )
-        resolved = {"origin": [a.code for a in o.airports],
-                    "destination": [a.code for a in d.airports]}  # fmt: skip
         return self._env("ok", pairs[:limit], truncated=len(pairs) > limit, warnings=warnings,
-                         resolved=resolved)  # fmt: skip
+                         resolved=_resolved(o, d))  # fmt: skip
 
     def _is_airline(self, r: Route, wanted: str) -> bool:
         airline = self.data.airline(r.airline_id) if r.airline_id is not None else None
@@ -312,18 +313,13 @@ class RouteDiscovery:
             for i in found[:max_results]
         ]  # fmt: skip
         warnings = list(o.warnings) + list(d.warnings)
-        direct = [
-            r for a in o.airports for b in d.airports
-            for r in self.data.routes_between(a.id, b.id) if r.stops == 0
-        ]  # fmt: skip
-        if direct:
+        if any(r.stops == 0 for a in o.airports for b in d.airports
+               for r in self.data.routes_between(a.id, b.id)):  # fmt: skip
             warnings.append("A direct route exists in this dataset: see find_direct_routes.")
         if not results:
             warnings.append("No one-stop connection found in this dataset.")
-        resolved = {"origin": [a.code for a in o.airports],
-                    "destination": [a.code for a in d.airports]}  # fmt: skip
         return self._env("ok", results, truncated=len(found) > max_results, warnings=warnings,
-                         resolved=resolved)  # fmt: skip
+                         resolved=_resolved(o, d))  # fmt: skip
 
     def dataset_info(self) -> Envelope[DatasetInfo]:
         info: DatasetInfo = {

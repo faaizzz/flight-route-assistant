@@ -10,9 +10,11 @@ import math
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Literal
+
+from route_mcp.aliases import ALIASES, COUNTRY_ALIASES
 
 # An ambiguous name resolves on its own only when the best place has this many times the traffic
 # of the runner-up (London: UK ≫ Canada). Portland (Oregon vs Maine) stays ambiguous.
@@ -108,55 +110,6 @@ def normalise(text: str) -> str:
     return re.sub(r"\bst\b", "saint", t)
 
 
-# Keys are normalised. A str value is a city name as spelled in the data; a tuple is a set of IATA
-# codes (metro areas). Applied BEFORE the city lookup, because the data uses English exonyms,
-# a few odd spellings, and false friends (its "Roma" is in Australia).
-ALIASES: dict[str, str | tuple[str, ...]] = {
-    # native names -> the data's English spelling
-    "munchen": "munich", "muenchen": "munich", "lisboa": "lisbon", "koln": "cologne",
-    "koeln": "cologne", "wien": "vienna", "praha": "prague", "kobenhavn": "copenhagen",
-    "warszawa": "warsaw", "geneve": "geneva", "genf": "geneva", "moskva": "moscow",
-    "athina": "athens", "bucuresti": "bucharest", "beograd": "belgrade", "bruxelles": "brussels",
-    "brussel": "brussels", "firenze": "florence", "napoli": "naples", "torino": "turin",
-    "venezia": "venice", "genova": "genoa", "tokio": "tokyo",
-    "sankt petersburg": "saint petersburg",
-    "berne": "bern", "ciudad de mexico": "mexico city", "new delhi": "delhi", "dehli": "delhi",
-    # the data's own odd spellings
-    "dusseldorf": "duesseldorf", "nurnberg": "nuernberg", "nuremberg": "nuernberg",
-    "goteborg": "gothenborg", "gothenburg": "gothenborg", "seville": "sevilla",
-    "hanover": "hannover", "frankfurt am main": "frankfurt",
-    # false friends: the data's "Roma" is a small airport in Australia
-    "roma": "rome",
-    # renamed cities
-    "kyiv": "kiev", "bombay": "mumbai", "peking": "beijing", "calcutta": "kolkata",
-    "madras": "chennai", "rangoon": "yangon", "saigon": "ho chi minh city", "rio": "rio de janeiro",
-    # metro areas (a city name that hides several airports, or airports filed under other names)
-    "milan": ("LIN", "MXP"), "milano": ("LIN", "MXP"),
-    "nyc": ("JFK", "LGA", "EWR"), "new york": ("JFK", "LGA", "EWR"),
-    "new york city": ("JFK", "LGA", "EWR"), "newark": ("EWR",),
-    "la": ("LAX",), "sf": ("SFO", "OAK", "SJC"), "san francisco bay area": ("SFO", "OAK", "SJC"),
-    "dc": ("IAD", "DCA", "BWI"), "washington dc": ("IAD", "DCA", "BWI"),
-    "tokyo": ("NRT", "HND"), "osaka": ("KIX", "ITM"),
-}  # fmt: skip
-
-COUNTRY_ALIASES: dict[str, str] = {
-    "usa": "united states", "us": "united states", "u s a": "united states",
-    "united states of america": "united states", "america": "united states",
-    "uk": "united kingdom", "great britain": "united kingdom", "britain": "united kingdom",
-    "england": "united kingdom", "holland": "netherlands", "the netherlands": "netherlands",
-    "czechia": "czech republic", "turkiye": "turkey", "myanmar": "burma",
-    "russian federation": "russia", "uae": "united arab emirates",
-    "republic of korea": "south korea", "korea": "south korea",
-}  # fmt: skip
-
-# Known staleness of single airports, shown next to results (the data predates these changes).
-AIRPORT_NOTES: dict[str, str] = {
-    "SXF": "Closed in 2020 (replaced by BER, which is not in this dataset).",
-    "TXL": "Closed in 2020 (replaced by BER, which is not in this dataset).",
-    "ISL": "Istanbul Atatürk (IATA now ISL in the airport table, 'IST' in the 2014 routes).",
-}
-
-
 # ---------------------------------------------------------------------------------------------
 # Distances
 # ---------------------------------------------------------------------------------------------
@@ -221,43 +174,43 @@ class PlaceIndex:
         key = self.country_key(country)
         return [a for a in airports if key is not None and normalise(a.country) == key]
 
+    # -- matching tiers, shared by resolve() and search() ------------------------------------
+    def _tiers(self, n: str) -> Iterator[tuple[str, list[Airport]]]:
+        """Candidate airports for a normalised query, best match type first:
+        IATA code, alias, ICAO code, city, airport name."""
+        if len(n) == 3 and n.upper() in self.by_iata:
+            yield "iata", [self.by_iata[n.upper()]]
+        alias = ALIASES.get(n)
+        if isinstance(alias, tuple):
+            yield "alias", [self.by_iata[c] for c in alias if c in self.by_iata]
+        elif alias is not None:
+            n = normalise(alias)
+            yield "alias", list(self.by_city.get(n, ()))
+        if len(n) == 4 and n.upper() in self.by_icao and n not in self.by_city:
+            yield "icao", [self.by_icao[n.upper()]]
+        yield "city", list(self.by_city.get(n, ()))
+        yield "name", [a for text, a in self._names if f" {n} " in text]
+
+    def _fuzzy(self, n: str, country: str | None, count: int) -> list[Airport]:
+        close = difflib.get_close_matches(n, self._routable_cities, n=count, cutoff=FUZZY_CUTOFF)
+        pool = [a for c in close for a in self._in_country(self.by_city[c], country)]
+        return [a for a in pool if self._busy(a)]
+
     # -- resolution (routes) -----------------------------------------------------------------
     def resolve(self, query: str, country: str | None = None) -> Resolution:
-        """Turn a user string (IATA/ICAO code, alias, city, airport name, typo) into airports."""
+        """Turn a user string (code, alias, city, airport name, typo) into airports."""
         n = normalise(query)
         if not n:
             raise InvalidQuery("query is empty")
-        matched = "city"
-        # 1. codes
-        if len(n) == 3 and n.upper() in self.by_iata:
-            return self._code_hit(self.by_iata[n.upper()], "iata")
-        # 2. aliases (before the city lookup)
-        alias = ALIASES.get(n)
-        if isinstance(alias, tuple):
-            found = [self.by_iata[c] for c in alias if c in self.by_iata]
+        for how, found in self._tiers(n):
             found = self._in_country(found, country)
+            if found and how in ("iata", "icao"):
+                return self._code_hit(found[0], how)
             if found:
-                return self._decide(query, found, "alias")
-        elif alias is not None:
-            n, matched = normalise(alias), "alias"
-        # 3. ICAO code (only when it is not also a city)
-        if len(n) == 4 and n.upper() in self.by_icao and n not in self.by_city:
-            return self._code_hit(self.by_icao[n.upper()], "icao")
-        # 4. exact city
-        found = self._in_country(self.by_city.get(n, ()), country)
-        if found:
-            return self._decide(query, found, matched)
-        # 5. airport name
-        found = self._in_country((a for text, a in self._names if f" {n} " in text), country)
-        if found:
-            return self._decide(query, found, "name")
-        # 6. fuzzy: always candidates, never an automatic pick
-        close = difflib.get_close_matches(n, self._routable_cities, n=5, cutoff=FUZZY_CUTOFF)
-        pool = [a for c in close for a in self._in_country(self.by_city[c], country)]
-        pool = [a for a in pool if self._busy(a)]
+                return self._decide(query, found, how)
+        pool = self._fuzzy(n, country, 5)  # always candidates, never an automatic pick
         if pool:
-            clusters = self._clusters(pool)
-            cands = tuple(self._candidate(c) for c in clusters[:MAX_CANDIDATES])
+            cands = tuple(self._candidate(c) for c in self._clusters(pool)[:MAX_CANDIDATES])
             note = f"No exact match for '{query}'. Did you mean one of these?"
             return Resolution("ambiguous", candidates=cands, warnings=(note,), matched_by="fuzzy")
         return Resolution("not_found", warnings=(f"No airport or city matches '{query}'.",))
@@ -327,46 +280,31 @@ class PlaceIndex:
         self, query: str | None, country: str | None, limit: int
     ) -> tuple[list[tuple[Airport, str]], int, list[str]]:
         """Airports matching a query and/or a country: (ranked hits, total, warnings).
-
-        Match order: IATA, ICAO, alias/city, name; ranked by match type, then route count.
-        """
-        warnings: list[str] = []
+        Ranked by match type (see _tiers), then by route count."""
         if country and self.country_key(country) is None:
             return [], 0, [f"Unknown country '{country}'."]
         hits: dict[int, tuple[Airport, str]] = {}
-
-        def add(airports: Iterable[Airport], how: str) -> None:
-            for a in sorted(airports, key=lambda x: -self._busy(x)):
-                hits.setdefault(a.id, (a, how))
-
+        warnings: list[str] = []
         if query:
             n = normalise(query)
             if not n:
                 raise InvalidQuery("query is empty")
-            if n.upper() in self.by_iata and len(n) == 3:
-                add([self.by_iata[n.upper()]], "iata")
-            if n.upper() in self.by_icao and len(n) == 4:
-                add([self.by_icao[n.upper()]], "icao")
-            alias = ALIASES.get(n)
-            if isinstance(alias, tuple):
-                add((self.by_iata[c] for c in alias if c in self.by_iata), "alias")
-            elif alias is not None:
-                add(self.by_city.get(normalise(alias), ()), "alias")
-            add(self.by_city.get(n, ()), "city")
-            add((a for text, a in self._names if f" {n} " in text), "name")
-            if not hits:
-                close = difflib.get_close_matches(
-                    n, self._routable_cities, n=3, cutoff=FUZZY_CUTOFF
+            tiers = list(self._tiers(n))
+            if not any(found for _, found in tiers):
+                tiers = [("fuzzy", self._fuzzy(n, None, 3))]
+                warnings += (
+                    [f"No exact match for '{query}'; showing close spellings."]
+                    if tiers[0][1]
+                    else []
                 )
-                for c in close:
-                    add(self.by_city[c], "fuzzy")
-                if hits:
-                    warnings.append(f"No exact match for '{query}'; showing close spellings.")
-            ranked = [h for h in hits.values() if self._in_country([h[0]], country)]
+            for how, found in tiers:
+                for a in sorted(self._in_country(found, country), key=lambda x: -self._busy(x)):
+                    hits.setdefault(a.id, (a, how))
         else:
             key = self.country_key(country or "")
             airports = sorted(self.by_country.get(key or "", ()), key=lambda x: -self._busy(x))
-            ranked = [(a, "country") for a in airports]
+            hits = {a.id: (a, "country") for a in airports}
+        ranked = list(hits.values())
         return ranked[:limit], len(ranked), warnings
 
 
