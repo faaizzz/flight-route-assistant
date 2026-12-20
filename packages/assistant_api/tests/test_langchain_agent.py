@@ -1,4 +1,4 @@
-"""The real ChatOpenAI + create_agent + MCP client, against a replaying stub LLM and route-mcp in memory."""
+"""Real ChatOpenAI + create_agent + MCP client, against a stub LLM and in-memory route-mcp."""
 
 import asyncio
 import json
