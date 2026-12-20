@@ -1,0 +1,34 @@
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"The","reasoning_details":[{"type":"reasoning.text","text":"The","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" user asks:","reasoning_details":[{"type":"reasoning.text","text":" user asks:","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" \"Can I fly from Berlin to Lisbon","reasoning_details":[{"type":"reasoning.text","text":" \"Can I fly from Berlin to Lisbon","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" directly?","reasoning_details":[{"type":"reasoning.text","text":" directly?","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Use the tool.\"\n\n","reasoning_details":[{"type":"reasoning.text","text":" Use the tool.\"\n\n","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"I should call find_d","reasoning_details":[{"type":"reasoning.text","text":"I should call find_d","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"irect_routes with origin Berlin and destination","reasoning_details":[{"type":"reasoning.text","text":"irect_routes with origin Berlin and destination","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Lisbon.","reasoning_details":[{"type":"reasoning.text","text":" Lisbon.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"id":"call-5a2101ea-f2e7-4e78-8aab-425ae8eee6fe","type":"function","function":{"name":"find_direct_routes","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"{\"origin\":\"Berlin"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"\""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":",\"destination\":\"Lisbon"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"\"}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}]}
+
+data: {"id":"gen-1797742502-1ipq1MltUpEXvpEEOKDL","object":"chat.completion.chunk","created":1797742502,"model":"deepseek/deepseek-v4.1-flash-1214","provider":"Morph","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_calls"}],"usage":{"prompt_tokens":316,"completion_tokens":92,"total_tokens":408,"cost":0.0000684,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.0000684,"upstream_inference_prompt_cost":0.0000316,"upstream_inference_completions_cost":0.0000368},"completion_tokens_details":{"reasoning_tokens":39,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+
