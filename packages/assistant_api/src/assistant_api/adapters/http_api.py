@@ -125,7 +125,13 @@ def create_app(
     ping_seconds: float = 15.0,
     lifespan: Callable[[Any], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="assistant-api", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(
+        title="assistant-api",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        telemetry={"exclude": _is_probe, "operation_spans": False},
+    )
     slots = asyncio.Semaphore(max_concurrent)
 
     @app.post("/v1/chat")
@@ -163,6 +169,15 @@ def create_app(
         return {"status": "HealthyBusy" if slots.locked() else "Healthy"}
 
     return app
+
+
+PROBE_PATHS = frozenset({"/healthz", "/ping"})
+
+
+def _is_probe(scope: Any) -> bool:
+    """FastAPI's built-in tracing skips health probes. Docker, Kubernetes and AgentCore call them
+    every few seconds, and tracing each call would bill one trace per probe in the backend."""
+    return scope.get("path") in PROBE_PATHS
 
 
 async def _safe(awaitable) -> None:

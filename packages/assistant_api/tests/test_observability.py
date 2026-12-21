@@ -129,6 +129,24 @@ async def test_minimal_mode_runs_a_full_turn_and_healthz_says_off():
     assert fb.status_code == 202
 
 
+async def test_health_probes_are_never_traced(exporter):
+    """Probes run every few seconds: tracing them used up a Langfuse free plan in a day."""
+    with StubLLM([]) as stub:
+        settings = Settings.from_env({"LLM_BASE_URL": stub.url, "API_KEY": "k"})
+        app = create_app(settings, mcp_target=build_server(discovery()))
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c,
+        ):
+            exporter.clear()
+            for _ in range(3):
+                assert (await c.get("/healthz")).status_code == 200
+                assert (await c.get("/ping")).status_code == 200
+            assert (await c.post("/v1/feedback", json={"trace_id": "t", "value": 1})).is_success
+    spans = exporter.get_finished_spans()
+    assert [s.name for s in spans] == ["POST /v1/feedback"], [s.name for s in spans]
+
+
 def test_middleware_noise_spans_are_dropped_but_others_kept(caplog):
     exp = InMemorySpanExporter()
     provider = TracerProvider()

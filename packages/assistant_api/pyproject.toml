@@ -7,7 +7,7 @@ dependencies = [
     "langchain[openai,mcp]==1.7.0",
     "langchain-openai~=1.8",
     "fastmcp~=4.2",
-    "fastapi>=0.115",
+    "fastapi>=0.168",
     "uvicorn>=0.34",
     "sse-starlette~=4.0",
     "httpx>=0.28",
