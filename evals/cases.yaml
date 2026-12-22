@@ -220,5 +220,25 @@ cases:
       - tool_called: list_destinations
       - answer_matches_any: ['\b239\b']
       - answer_matches_any: ['\b93 (different )?countries']
+      - answer_matches_any: ['\b20\b[^.\n]{0,12}\bof\b[^.\n]{0,12}\b239\b']
+      - answer_not_matches: ['\bfirst (50|100|239)\b']
       - answer_not_matches: ['\b990 (direct |distinct )?destinations']
       - answer_states_history: true
+
+  - id: lisbon_full_list
+    note: As a table, 103 rows run into the answer limit and stop halfway. YUL is last in the tool result.
+    question: Show me the full list of all direct destinations from Lisbon.
+    checks:
+      - tool_called: list_destinations
+      - answer_matches_any: ['\b103\b']
+      - answer_contains_any: [YUL]
+      - answer_contains_any: [VCP]
+      - answer_matches_any: ['Data notice:']
+
+  - id: paris_new_york
+    note: PRX is in Paris, Texas. A live answer called it a Paris airport.
+    question: Which airlines fly direct from Paris to New York?
+    checks:
+      - answer_contains_any: [Air France]
+      - answer_contains_any: [ORY, Orly]
+      - answer_not_matches: ['\bPRX\b']

@@ -255,10 +255,16 @@ class PlaceIndex:
         if not with_routes:
             warnings.append(f"No airport matching '{query}' has routes in this dataset.")
             with_routes = list(found)
-        elif len(with_routes) < len(found):
-            left_out = ", ".join(a.code for a in found if not self._busy(a))
-            warnings.append(f"Left out because they have no routes in this dataset: {left_out}.")
         clusters = self._clusters(with_routes)
+        # Only airports of the places offered: PRX (Paris, Texas) says nothing about Paris, France.
+        left_out = [
+            a.code for a in found if not self._busy(a) and a not in with_routes
+            and any(great_circle_km(a, b) <= METRO_RADIUS_KM for c in clusters for b in c.airports)
+        ]  # fmt: skip
+        if left_out:
+            warnings.append(
+                f"Left out because they have no routes in this dataset: {', '.join(left_out)}."
+            )
         if len(clusters) == 1:
             return Resolution("ok", tuple(clusters[0].airports), warnings=tuple(warnings),
                               matched_by=matched)  # fmt: skip

@@ -72,3 +72,10 @@ def test_istanbul_answers_point_to_every_airport_with_direct_routes():
     saw = rd.suggest_alternatives("SAW", "London")
     (note,) = [w for w in saw["warnings"] if w.startswith("Direct routes exist")]
     assert "SAW-LGW" in note and "SAW-STN" in note and "SAW-LHR" not in note
+
+
+def test_left_out_airports_belong_to_the_place_that_was_searched():
+    rd = discovery()
+    paris = " ".join(rd.find_direct_routes("Paris", "New York")["warnings"])
+    assert "LBG" in paris and "PRX" not in paris  # PRX is in Paris, Texas
+    assert "THF" in " ".join(rd.find_direct_routes("Berlin", "Lisbon")["warnings"])

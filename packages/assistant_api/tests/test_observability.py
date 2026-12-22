@@ -603,7 +603,7 @@ async def test_the_eval_syncs_the_dataset_and_files_turns_under_it(tmp_path, mon
     assert [c.id for c in synced[0][4]] == ["finds", "never"]
     exp = telemetry.turns[0]["ctx"].experiment
     assert exp.dataset_id == "ds-9" and exp.metadata == {
-        "prompt_version": "v4",
+        "prompt_version": "v5",
         "model": "m/x",
     }
     assert telemetry.flushed == 1 and telemetry.batches  # scores were posted
@@ -762,7 +762,7 @@ async def test_the_eval_syncs_the_prompt_first_links_it_and_records_the_version(
     await evaluate(tmp_path, monkeypatch, "false", None, otlp_endpoint="http://x", secrets=keys)
     assert telemetry.linked == [("route-assistant-system", 9)]
     assert contexts[0].experiment.metadata["langfuse_prompt_version"] == "9"
-    assert contexts[0].experiment.metadata["prompt_version"] == "v4"
+    assert contexts[0].experiment.metadata["prompt_version"] == "v5"
 
 
 async def test_a_failed_eval_prompt_sync_adds_no_version_to_the_metadata(tmp_path, monkeypatch):

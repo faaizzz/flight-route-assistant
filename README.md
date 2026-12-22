@@ -4,7 +4,7 @@
 >
 > | Deliverable | Where |
 > |---|---|
-> | **Runnable code / working prototype demo** | This repo: `docker compose up --build`, then open http://localhost:8501 ([Quick start](#quick-start-docker-only)). Smoke test: `python scripts/smoke.py` (4 demo questions); eval: 23 cases, 3 trials each ([Evaluation](#evaluation)) |
+> | **Runnable code / working prototype demo** | This repo: `docker compose up --build`, then open http://localhost:8501 ([Quick start](#quick-start-docker-only)). Smoke test: `python scripts/smoke.py` (4 demo questions); eval: 25 cases, 3 trials each ([Evaluation](#evaluation)) |
 > | **Short setup instructions** | [Quick start (Docker only)](#quick-start-docker-only): Docker plus one API key, on macOS, Linux or Windows; [Local development](#local-development-any-os) for `uv` |
 > | **Architecture explanation / diagram** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system view, hexagon per service, one turn end to end, tool envelope, observability, deployment paths. Short diagram below |
 > | **Notes on tradeoffs, limitations and next steps** | [docs/TRADEOFFS.md](docs/TRADEOFFS.md): implemented, decisions, deferred, **next steps**, known limitations, deviations from the plan |
@@ -118,7 +118,7 @@ OpenTelemetry; the backend is chosen only by environment variables in `.env`:
 
 ## Evaluation
 
-`evals/cases.yaml` holds 23 behavioural cases: the basics (direct route, ambiguity, aliases,
+`evals/cases.yaml` holds 25 behavioural cases: the basics (direct route, ambiguity, aliases,
 alternatives, no prices/seats, out-of-domain, prompt injection) plus harder ones taken from real
 conversations (follow-ups, codeshare meaning, over-general "no routes" claims, partial searches).
 They run through the same `ChatTurn` as production against the real model at `temperature=0`, three
@@ -128,10 +128,11 @@ times each (`EVAL_TRIALS`), because wrong answers are intermittent:
 docker compose up -d && make eval      # non-zero below EVAL_MIN_PASS_RATE (0.9) or if a critical case fails
 ```
 
-Last run against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter (2026-12-22, prompt v4, 6 trials per
-case): **138 of 138 trials passed**. Earlier runs the same day were less steady: prompt v2 reached 131 of 138,
-mainly because a JSON-only answer left out the data notice (v3 adds it as a `data_notice` field); v3
-once reached 138 and once 135 of 138, with rare errors about Tegel and an ambiguous Portland; and
+Last run against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter (2026-12-22, prompt v5, 6 trials per
+case): **148 of 150 trials passed (99%)**, all critical cases 6/6. The two failures were correct answers
+that wrote "Orly" where the check wanted `ORY` (the check now accepts both). Earlier runs the same day, on
+22 or 23 cases: v4 reached 138 of 138; v2 reached 131 of 138, mainly because a JSON-only answer left out
+the data notice (v3 adds it as a `data_notice` field); v3 once reached 138 and once 135 of 138, with rare errors about Tegel and an ambiguous Portland; and
 prompt v1 failed the gate twice on a set of 22 cases (85% and 92%), sometimes saying Berlin-Tegel has no
 routes at all or naming an operating carrier the data does not contain. The cases were used to tune the
 prompt and tools, so read this as "no known regressions", not as accuracy on unseen questions.
