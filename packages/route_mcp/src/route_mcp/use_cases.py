@@ -87,6 +87,7 @@ Destination = TypedDict(
 
 class Totals(TypedDict):
     destinations: int  # over the whole filtered set, before the limit
+    country_count: int
     countries: dict[str, int]  # destinations per country, most first
 
 
@@ -305,6 +306,14 @@ class RouteDiscovery:
                 pairs.append(pair)
         pairs.sort(key=lambda p: (-len(p["airlines"]), -p["origin"]["route_count"]))
         warnings = list(o.warnings) + list(d.warnings) + self._notes(list(o.airports + d.airports))
+        used = {p[side]["code"] for p in pairs for side in ("origin", "destination")}
+        unused = [a.code for a in o.airports + d.airports
+                  if a.code not in used and self.data.route_count(a.id)]  # fmt: skip
+        if unused:
+            warnings.append(
+                f"Searched, but without a direct route in this result: {', '.join(unused)}. "
+                "Each of them does have routes to other places in this dataset."
+            )
         if not pairs:
             warnings.append(
                 f"No direct (non-stop) route from {origin} to {destination} in this dataset"
@@ -372,6 +381,7 @@ class RouteDiscovery:
         per_country = Counter(d["country"] for d in found)
         totals: Totals = {
             "destinations": len(found),
+            "country_count": len(per_country),
             "countries": dict(sorted(per_country.items(), key=lambda kv: (-kv[1], kv[0]))),
         }
         scope = f" with airline '{airline}'" if wanted else ""
@@ -417,9 +427,15 @@ class RouteDiscovery:
             for i in found[:max_results]
         ]  # fmt: skip
         warnings = list(o.warnings) + list(d.warnings)
-        if any(r.stops == 0 for a in o.airports for b in d.airports
-               for r in self.data.routes_between(a.id, b.id)):  # fmt: skip
-            warnings.append("A direct route exists in this dataset: see find_direct_routes.")
+        direct = [
+            f"{a.code}-{b.code}" for a in o.airports for b in d.airports
+            if a.id != b.id and any(r.stops == 0 for r in self.data.routes_between(a.id, b.id))
+        ]  # fmt: skip
+        if direct:
+            warnings.append(
+                f"Direct routes exist in this dataset: {', '.join(direct)}. Mention them first; "
+                "find_direct_routes lists their airlines."
+            )
         if not results:
             warnings.append("No one-stop connection found in this dataset.")
         return self._env("ok", results, truncated=len(found) > max_results, warnings=warnings,

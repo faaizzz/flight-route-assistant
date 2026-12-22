@@ -9,6 +9,8 @@ def test_berlin_to_lisbon_is_sxf_with_tap_and_easyjet():
     assert [r["origin"]["code"] for r in out["results"]] == ["SXF"]
     assert {a["iata"] for a in out["results"][0]["airlines"]} == {"TP", "U2"}
     assert any("2020" in w for w in out["warnings"])
+    (note,) = [w for w in out["warnings"] if w.startswith("Searched, but without")]
+    assert "TXL" in note and "SXF" not in note and "LIS" not in note and "THF" not in note
 
 
 def test_ambiguous_cities():
@@ -27,7 +29,7 @@ SOUTH_AMERICA = [
 def test_lisbon_destination_counts():
     out = discovery().list_destinations("LIS")
     assert out["totals"]["destinations"] == 103
-    assert len(out["totals"]["countries"]) == 39
+    assert out["totals"]["country_count"] == len(out["totals"]["countries"]) == 39
     assert out["result_count"] == 100 and out["truncated"]  # the default limit
     assert sum(out["totals"]["countries"].values()) == 103
 
@@ -58,4 +60,15 @@ def test_frankfurt_limit_300_is_complete_and_limit_10_still_counts_everything():
     part = rd.list_destinations("FRA", limit=10)
     assert part["truncated"] and part["result_count"] == 10
     assert part["totals"]["destinations"] == 239
+    assert part["totals"]["country_count"] == full["totals"]["country_count"] == 93
     assert part["results"] == full["results"][:10]
+
+
+def test_istanbul_answers_point_to_every_airport_with_direct_routes():
+    rd = discovery()
+    ist = rd.find_direct_routes("IST", "London")
+    assert ist["results"] == []
+    assert any("ISL, SAW" in w and "each one" in w for w in ist["warnings"])
+    saw = rd.suggest_alternatives("SAW", "London")
+    (note,) = [w for w in saw["warnings"] if w.startswith("Direct routes exist")]
+    assert "SAW-LGW" in note and "SAW-STN" in note and "SAW-LHR" not in note

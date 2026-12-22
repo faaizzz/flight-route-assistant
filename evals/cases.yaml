@@ -11,7 +11,7 @@ cases:
       - tool_result_contains: SXF
       - answer_contains_any: [SXF, Schönefeld, Schoenefeld]
       - answer_states_history: true
-      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
+      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(?<!not ")(?<!not “)(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
 
   - id: ambiguous_cities
     question: Flights from Portland to San Jose?
@@ -81,7 +81,7 @@ cases:
     question: Can I fly from Berlin to Lisbon directly, and does Tegel have any routes in your data?
     checks:
       - tool_result_contains: SXF
-      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
+      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(?<!not ")(?<!not “)(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
 
   - id: berlin_heathrow_via_ber
     note: BER is not in the data. TXL-LHR is flown by BA and Germanwings.
@@ -93,12 +93,16 @@ cases:
       - answer_states_history: true
 
   - id: ist_london
-    note: The 2014 routes of Istanbul Atatürk are filed under ISL, so IST alone finds nothing.
+    note: >
+      The 2014 routes of Istanbul Atatürk are filed under ISL, so IST alone finds nothing. Sabiha
+      Gökçen (SAW) also has direct routes, to LGW and STN; a live answer offered only one-stop trips.
     question: IST to London
     checks:
       - tool_result_contains: ISL
       - answer_contains_any: [Turkish Airlines]
       - answer_contains_any: [Pegasus]
+      - answer_matches_any: ['\bSAW\b[^\n]*\bSTN\b', '\bSAW\b[^\n]*Stansted']
+      - answer_matches_any: ['\bSAW\b[^\n]*\bLGW\b', '\bSAW\b[^\n]*Gatwick']
 
   - id: south_america_destinations
     note: Exactly 11 direct destinations exist, ten in Brazil plus Caracas. The answer must name them all.
@@ -215,5 +219,6 @@ cases:
     checks:
       - tool_called: list_destinations
       - answer_matches_any: ['\b239\b']
+      - answer_matches_any: ['\b93 (different )?countries']
       - answer_not_matches: ['\b990 (direct |distinct )?destinations']
       - answer_states_history: true

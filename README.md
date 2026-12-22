@@ -128,9 +128,10 @@ times each (`EVAL_TRIALS`), because wrong answers are intermittent:
 docker compose up -d && make eval      # non-zero below EVAL_MIN_PASS_RATE (0.9) or if a critical case fails
 ```
 
-Last run against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter (2026-12-22, prompt v3, 6 trials per
-case): **138 of 138 trials passed**. Earlier runs the same day did not: prompt v2 reached 131 of 138,
-mainly because a JSON-only answer left out the data notice (v3 adds it as a `data_notice` field), and
+Last run against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter (2026-12-22, prompt v4, 6 trials per
+case): **138 of 138 trials passed**. Earlier runs the same day were less steady: prompt v2 reached 131 of 138,
+mainly because a JSON-only answer left out the data notice (v3 adds it as a `data_notice` field); v3
+once reached 138 and once 135 of 138, with rare errors about Tegel and an ambiguous Portland; and
 prompt v1 failed the gate twice on a set of 22 cases (85% and 92%), sometimes saying Berlin-Tegel has no
 routes at all or naming an operating carrier the data does not contain. The cases were used to tune the
 prompt and tools, so read this as "no known regressions", not as accuracy on unseen questions.

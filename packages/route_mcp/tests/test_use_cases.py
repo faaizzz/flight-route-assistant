@@ -140,7 +140,7 @@ def test_alternatives_txl_to_lis(rd):
 
 def test_alternatives_warn_when_direct_exists(rd):
     out = rd.suggest_alternatives("SXF", "LIS")
-    assert any("direct route exists" in w for w in out["warnings"])
+    assert any("Direct routes exist in this dataset: SXF-LIS" in w for w in out["warnings"])
 
 
 def test_alternatives_ambiguous_is_a_normal_result(rd):
@@ -200,6 +200,7 @@ def test_destinations_codeshare_split_dedupe_and_order(net):
     assert dpe["from"] == ["ORA"] and dus["airlines"] == ["Unknown airline (ZZ)"]
     assert out["totals"] == {
         "destinations": 3,
+        "country_count": 3,
         "countries": {"Chile": 1, "Peru": 1, "United States": 1},
     }
     assert not out["truncated"] and out["warnings"] == []
@@ -246,7 +247,7 @@ def test_destinations_countries_without_a_destination_get_one_warning(net):
     assert out["warnings"] == ["No direct destinations from Origin City in: Ruritania, Canada."]
     none = net.list_destinations("Origin City", countries=["Ruritania"])
     assert none["status"] == "ok" and none["results"] == []
-    assert none["totals"] == {"destinations": 0, "countries": {}}
+    assert none["totals"] == {"destinations": 0, "country_count": 0, "countries": {}}
     assert none["warnings"] == ["No direct destinations from Origin City in: Ruritania."]
 
 

@@ -100,11 +100,12 @@ def build_server(discovery: RouteDiscovery) -> FastMCP:
         """All direct (non-stop) destination airports from an origin, without naming a
         destination; a city expands to all its airports. Use it for "where can I fly from X",
         "X to <continent or region>" (pass that region's countries in `countries`) and "how many
-        destinations does X have". The count is `totals.destinations` (with `totals.countries`
-        per country), exact even when `truncated`; an airport's route_count is NOT a destination
-        count. Most airlines first. Not for building multi-stop trips: do not chain calls to
-        search for connections, use suggest_alternative_routes (one stop) and say that trips with
-        more stops were not searched. Historical data."""
+        destinations does X have". The count is `totals.destinations`, the number of
+        countries `totals.country_count` (`totals.countries` has the count per country), exact
+        even when `truncated`; an airport's route_count is NOT a destination count. Most
+        airlines first. Not for building multi-stop trips: do not chain calls to search for
+        connections, use suggest_alternative_routes (one stop) and say that trips with more stops
+        were not searched. Historical data."""
         return discovery.list_destinations(origin, countries, airline, limit, origin_country)
 
     def suggest_alternative_routes(

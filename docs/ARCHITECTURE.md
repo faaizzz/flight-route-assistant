@@ -112,7 +112,7 @@ snapshot, warnings, candidates?, resolved?, totals?}`. Only `list_destinations` 
 |---|---|
 | `find_airports(query?, country?, limit)` | by IATA/ICAO, city, name or country; ranked by match type, then traffic |
 | `find_direct_routes(origin, destination, airline?, limit, origin_country?, destination_country?)` | direct routes; a city expands to its airports; grouped per airport pair with airlines, codeshare flag and a confidence note |
-| `list_destinations(origin, countries?, airline?, limit, origin_country?)` | every direct destination airport of an origin, without naming one ("where can I fly from X", "X to South America" via `countries`, "how many destinations"); one row per destination airport with the origin airports and airlines serving it (codeshare-only listed apart); `totals` (destination count, per country) is exact even when `truncated`; limit up to 300 |
+| `list_destinations(origin, countries?, airline?, limit, origin_country?)` | every direct destination airport of an origin, without naming one ("where can I fly from X", "X to South America" via `countries`, "how many destinations"); one row per destination airport with the origin airports and airlines serving it (codeshare-only listed apart); `totals` (destination count, country count, count per country) is exact even when `truncated`; limit up to 300 |
 | `suggest_alternative_routes(origin, destination, max_results, ...)` | one stop via a hub, ranked by detour ratio then airline count; "connection not verified" |
 | `get_dataset_info()` | source, ODbL license, snapshot dates, load counts, limitations |
 

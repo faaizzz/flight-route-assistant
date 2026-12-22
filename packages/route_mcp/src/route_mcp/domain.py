@@ -223,7 +223,10 @@ class PlaceIndex:
             near = [b for b in self.by_city.get(normalise(a.city), ()) if self._busy(b)]
             warnings.append(f"{a.code} has no routes in this dataset (the airport table is newer).")
             if near:
-                warnings.append(f"Airports in {a.city} that do: {', '.join(b.code for b in near)}.")
+                warnings.append(
+                    f"Airports in {a.city} that do: {', '.join(b.code for b in near)}. This lookup "
+                    "did not cover them: search each one for direct routes before answering."
+                )
         return Resolution("ok", (a,), warnings=tuple(warnings), matched_by=how)
 
     def _clusters(self, airports: Sequence[Airport]) -> list[_Cluster]:
