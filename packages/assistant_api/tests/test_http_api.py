@@ -3,7 +3,7 @@ import json
 
 import httpx
 from assistant_api.adapters.http_api import create_app
-from assistant_api.domain import Completed, Failed, Token, ToolFinished, ToolStarted
+from assistant_api.domain import Completed, Failed, Score, Token, ToolFinished, ToolStarted
 from assistant_api.ports import NoopTelemetry
 from assistant_api.use_cases import ChatTurn, RecordFeedback
 from assistant_fakes import FakeAgentRuntime, RecordingTelemetry
@@ -62,6 +62,7 @@ async def test_chat_streams_typed_sse_events():
     }
     assert got[1][1]["latency_ms"] == 12 and got[1][1]["data"] == {"status": "ok"}
     assert got[3][1]["usage"] == {"total_tokens": 5} and len(got[3][1]["trace_id"]) == 32
+    assert set(got[3][1]) == {"v", "trace_id", "usage"}  # the v1 contract gained no fields
 
 
 async def test_failure_is_an_error_event():
@@ -113,7 +114,8 @@ async def test_feedback_returns_202_and_records_a_score():
         assert (
             await c.post("/v1/feedback", json={"trace_id": "t1", "value": 5})
         ).status_code == 422
-    assert telemetry.scores[0]["trace_id"] == "t1" and telemetry.scores[0]["value"] == 1.0
+    assert telemetry.batches[0]["trace_id"] == "t1"
+    assert telemetry.scores == [Score("user_feedback", True)]
 
 
 async def test_healthz_modes():

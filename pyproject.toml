@@ -114,6 +114,8 @@ modules = [
     "assistant_api.adapters.http_api",
     "assistant_api.adapters.otel_telemetry",
     "assistant_api.adapters.langfuse_scores",
+    "assistant_api.adapters.langfuse_datasets",
+    "assistant_api.adapters.langfuse_prompts",
     "assistant_api.adapters.eval_cli",
 ]
 

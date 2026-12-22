@@ -44,8 +44,8 @@
 ## Next steps (ranked, for a 2-week internal beta)
 
 1. Deploy (container plus auth) behind SSO for internal users.
-2. Langfuse dashboards and a feedback review loop.
-3. Grow the eval set from real beta transcripts.
+2. A calibrated LLM judge for groundedness on live turns, checked against human labels before use.
+3. Weekly review of 👎 and ungrounded traces; every confirmed failure becomes an eval case.
 4. Fuzzy/alias resolution driven by logged failures.
 5. A data-freshness spike with a real schedule provider (the most important production gap: a licensed
    feed such as OAG, Cirium or airline APIs behind the `RouteData` port, with a scheduled refresh job).
@@ -54,9 +54,11 @@
 
 - **The data is old.** Routes are from about June 2014. The assistant says so everywhere, but it cannot
   tell what flies today. BER is missing; airline `active` flags are unreliable.
-- **LLM behaviour is not deterministic.** Even at `temperature=0` the wording varies; the eval checks
-  tool results strictly and the answer text loosely. A model could still ignore a rule in the prompt;
-  the data notice therefore also travels in every tool result and in the UI banner.
+- **LLM behaviour is not deterministic.** Even at `temperature=0` the answers vary, so each eval case
+  runs three times and critical cases must pass every time. The checks look at tool results and at
+  known wrong phrasings; they do not prove that every sentence is supported. Live answers have
+  contained unsupported claims (such as "Tegel has no routes") that an earlier 10-case eval passed.
+  The data notice therefore also travels in every tool result and in the UI banner.
 - **Ambiguity rule is a heuristic.** A city name is auto-resolved only if one place has 20 times the
   traffic of the next. Names with a dominant place get a warning that lists the others.
 - **One stop is not a connection.** Alternatives only mean "both legs existed in the data"; no

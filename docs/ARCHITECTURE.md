@@ -57,7 +57,7 @@ flowchart TB
     end
     subgraph assistant-api
       direction TB
-      A2[adapters: http_api, langchain_agent, otel_telemetry, langfuse_scores, eval_cli] --> U2[use_cases: ChatTurn, RecordFeedback, RunEvaluation]
+      A2[adapters: http_api, langchain_agent, otel_telemetry, langfuse_scores, langfuse_datasets, eval_cli] --> U2[use_cases: ChatTurn, RecordFeedback, RunEvaluation]
       U2 --> P2[ports: AgentRuntime, Telemetry]
       U2 --> D2[domain: Message, TurnEvent]
     end
@@ -140,8 +140,18 @@ flowchart LR
 - One trace across both services; the `chat_turn` trace id is the `trace_id` in the SSE `final` event
   and what a 👍/👎 attaches its score to.
 - Backend = `OTEL_*` environment variables (Langfuse by default; any OTLP backend works).
-- Scores are the only vendor-specific part (OTel has no score concept): a small optional sink posts to
-  Langfuse's public scores API.
+- Scores, eval datasets and the prompt copy are the only vendor-specific parts (OTel has none of these):
+  three small optional adapters post to Langfuse's public REST API. There is no `langfuse` package.
+- Every live turn gets cheap scores computed in code from its events (`TURN_SCORERS`), sent in a
+  background task after the stream ends: `turn_outcome`, `tool_budget_exhausted`, `codes_grounded`
+  (airport codes in the answer appear in the tools, the history or the question) and `preamble_leak`.
+  A 👎 can add a reason as the score comment. Score ids are stable, so a resend updates the score.
+- `make eval` runs through the same `ChatTurn`, in environment `evaluation`. Cases are synced to a
+  Langfuse dataset, and each trial is one experiment, linked through `langfuse.experiment.*` span
+  attributes, so prompt and model versions can be compared.
+- The system prompt is copied to Langfuse prompt management at startup (label = environment), and each
+  generation span carries its prompt name and version. Git stays the source of truth: the app never
+  reads the copy, and a failed sync only logs a warning.
 - No endpoint configured: no SDK provider is installed, spans are no-ops, nothing changes for users.
 - Export is batched and asynchronous; exporter errors are logged and never fail or slow a turn.
 

@@ -38,6 +38,15 @@ def load_secrets(env: dict[str, str], source: str = "env") -> Secrets:
     )
 
 
+def _environment(value: str) -> str:
+    """deployment.environment from OTEL_RESOURCE_ATTRIBUTES ("k=v,k=v"); the .name key wins."""
+    pairs = (part.split("=", 1) for part in value.split(",") if "=" in part)
+    attrs = {k.strip(): v.strip() for k, v in pairs}
+    return (
+        attrs.get("deployment.environment.name") or attrs.get("deployment.environment") or "default"
+    )
+
+
 def _models(value: str) -> tuple[str, ...]:
     return tuple(m.strip() for m in value.split(",") if m.strip())
 
@@ -63,7 +72,8 @@ _ENV: list[tuple[str, str, Callable[[str], Any]]] = [
     ("otlp_endpoint", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", str.strip),
     ("langfuse_base_url", "LANGFUSE_BASE_URL", lambda v: v.rstrip("/")),
     ("log_level", "LOG_LEVEL", str.upper), ("log_format", "LOG_FORMAT", str.lower),
-    ("eval_min_pass_rate", "EVAL_MIN_PASS_RATE", float),
+    ("eval_min_pass_rate", "EVAL_MIN_PASS_RATE", float), ("eval_trials", "EVAL_TRIALS", int),
+    ("environment", "OTEL_RESOURCE_ATTRIBUTES", _environment),
 ]  # fmt: skip
 
 
@@ -89,7 +99,7 @@ class Settings:
     turn_timeout_seconds: float = 60.0
     max_history_messages: int = 40
     max_concurrent_turns: int = 20
-    prompt_version: str = "v1"
+    prompt_version: str = "v2"
     sse_ping_seconds: float = 15.0
     # observability
     otlp_endpoint: str = ""
@@ -97,6 +107,8 @@ class Settings:
     log_level: str = "INFO"
     log_format: str = "json"
     eval_min_pass_rate: float = 0.9
+    eval_trials: int = 3
+    environment: str = "default"  # deployment.environment, the Langfuse environment of scores
     secrets_source: str = "env"
     secrets: Secrets = field(default_factory=Secrets, repr=False)
 

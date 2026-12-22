@@ -22,6 +22,7 @@ NOTICE = (
     "**Historical data.** Routes are an OpenFlights snapshot from about June 2014 (airports about "
     "2017). This is not live availability: no times, prices or seats. Check current schedules."
 )
+REASONS = ["Wrong facts", "Incomplete", "Should have answered", "Other"]
 LIMITS = """
 - Routes stopped being updated in **June 2014**; airports are from about 2017.
 - Berlin Brandenburg (BER) is **missing**; Tegel and Schönefeld (closed 2020) are present.
@@ -38,7 +39,7 @@ def state() -> None:
     st.session_state.setdefault("session_id", uuid.uuid4().hex)
     st.session_state.setdefault(
         "messages", []
-    )  # {"role", "text", "segments", "trace_id", "feedback"}
+    )  # {"role", "text", "segments", "trace_id", "feedback", "noted"}
     st.session_state.setdefault("pending", None)
 
 
@@ -58,6 +59,18 @@ def render_tool(seg: dict, box=None) -> None:
     box.json({"arguments": seg["arguments"], "result": seg.get("data")}, expanded=False)
 
 
+def feedback_form(i: int, msg: dict) -> None:
+    """After a 👎 (already sent): an optional reason, posted again as the score comment."""
+    with st.form(f"why{i}", border=False):
+        reason = st.radio("What was wrong?", REASONS, index=None, horizontal=True, key=f"why{i}r")
+        text = st.text_input("Anything to add? (optional)", max_chars=500, key=f"why{i}t")
+        if st.form_submit_button("Send"):
+            comment = ": ".join(x for x in (reason, text.strip()) if x)
+            client.send_feedback(API_URL, msg["trace_id"], 0, comment)
+            msg["noted"] = True
+            st.rerun()
+
+
 def render_message(i: int, msg: dict) -> None:
     with st.chat_message(msg["role"]):
         for seg in msg["segments"]:
@@ -75,8 +88,12 @@ def render_message(i: int, msg: dict) -> None:
                         client.send_feedback(API_URL, msg["trace_id"], value)
                         msg["feedback"] = value
                         st.rerun()
+            elif msg["feedback"] and not msg.get("noted"):
+                st.caption("Thanks for the feedback.")
+            elif not msg.get("noted"):
+                feedback_form(i, msg)
             else:
-                st.caption("Thanks for the feedback." if msg["feedback"] else "Feedback noted.")
+                st.caption("Thanks, noted.")
         if msg.get("retry") and st.button("Retry", key=f"retry{i}"):
             st.session_state.pending = msg["retry"]
             st.session_state.messages = st.session_state.messages[: i - 1]  # drop the failed turn

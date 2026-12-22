@@ -13,9 +13,29 @@ class Message:
 
 
 @dataclass(frozen=True, slots=True)
+class Experiment:
+    """An evaluation run item: tells telemetry to file the turn under a Langfuse experiment."""
+
+    id: str
+    name: str
+    dataset_id: str
+    item_id: str
+    expected_output: str = ""
+    metadata: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class TurnContext:
     session_id: str
     tags: tuple[str, ...] = ()
+    experiment: Experiment | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Score:
+    name: str
+    value: bool | float | str
+    comment: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +64,7 @@ class ToolFinished:
 class Completed:
     usage: dict[str, Any] | None = None
     trace_id: str = ""
+    observation_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +72,8 @@ class Failed:
     code: str  # timeout | limit_exceeded | runtime_error | cancelled
     message: str
     retryable: bool = False
+    trace_id: str = ""
+    observation_id: str = ""
 
 
 TurnEvent = Token | ToolStarted | ToolFinished | Completed | Failed

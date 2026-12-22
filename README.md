@@ -4,7 +4,7 @@
 >
 > | Deliverable | Where |
 > |---|---|
-> | **Runnable code / working prototype demo** | This repo: `docker compose up --build`, then open http://localhost:8501 ([Quick start](#quick-start-docker-only)). Smoke test: `python scripts/smoke.py` (4 demo questions); eval: **10/10** cases ([Evaluation](#evaluation)) |
+> | **Runnable code / working prototype demo** | This repo: `docker compose up --build`, then open http://localhost:8501 ([Quick start](#quick-start-docker-only)). Smoke test: `python scripts/smoke.py` (4 demo questions); eval: 22 cases, 3 trials each ([Evaluation](#evaluation)) |
 > | **Short setup instructions** | [Quick start (Docker only)](#quick-start-docker-only): Docker plus one API key, on macOS, Linux or Windows; [Local development](#local-development-any-os) for `uv` |
 > | **Architecture explanation / diagram** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system view, hexagon per service, one turn end to end, tool envelope, observability, deployment paths. Short diagram below |
 > | **Notes on tradeoffs, limitations and next steps** | [docs/TRADEOFFS.md](docs/TRADEOFFS.md): implemented, decisions, deferred, **next steps**, known limitations, deviations from the plan |
@@ -111,20 +111,29 @@ OpenTelemetry; the backend is chosen only by environment variables in `.env`:
   (Tempo, Datadog, Honeycomb, Phoenix, an OTel Collector).
 - **Scores (👍/👎 and eval scores):** set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`
   (needs tracing on, because a score attaches to a trace). Without them, feedback is only logged.
+  Every live turn also gets automatic scores (outcome, tool budget, airport codes backed by the data).
+- **Prompt:** with the same keys, the system prompt is copied to Langfuse prompt management and each
+  model call is linked to its version. Git stays the source of truth; the app never reads the copy.
 - `make test-minimal` runs the suite with all of this unset to prove the app behaves the same.
 
 ## Evaluation
 
-`evals/cases.yaml` holds 10 behavioural cases (direct route, ambiguity, aliases, country listing,
-alternatives, no prices/seats, out-of-domain, data age, unknown place, prompt injection). They run
-through the same `ChatTurn` as production against the real model at `temperature=0`:
+`evals/cases.yaml` holds 22 behavioural cases: the basics (direct route, ambiguity, aliases,
+alternatives, no prices/seats, out-of-domain, prompt injection) plus harder ones taken from real
+conversations (follow-ups, codeshare meaning, over-general "no routes" claims, partial searches).
+They run through the same `ChatTurn` as production against the real model at `temperature=0`, three
+times each (`EVAL_TRIALS`), because wrong answers are intermittent:
 
 ```bash
-docker compose up -d && make eval      # exits non-zero below EVAL_MIN_PASS_RATE (default 0.9)
+docker compose up -d && make eval      # non-zero below EVAL_MIN_PASS_RATE (0.9) or if a critical case fails
 ```
 
-Last runs against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter: **10 of 10 cases passed (100%)**, on 2026-12-20, in two consecutive runs.
-Reports are written to `evals/reports/`. Case checks look at tool results (deterministic) and at loose
+Last run against `deepseek/deepseek-v4.1-flash-1214` via OpenRouter (2026-12-22, prompt v2, 6 trials per
+case): **123 of 132 trials passed (93%)**, all critical cases 6/6. The nine failures: a JSON-only answer
+leaves out the data notice (6 of 6), and "Lisbon to South America" is answered only partly (3 of 6).
+The same cases with prompt v1 failed the gate twice (85% and 92%): it sometimes said Berlin-Tegel has
+no routes at all, or named an operating carrier the data does not contain.
+Reports are written to `evals/reports/`; with Langfuse keys, each trial is also an experiment there. Case checks look at tool results (deterministic) and at loose
 keywords in the answer, so a rare wording change can fail a case; read the report before concluding.
 
 ## Configuration

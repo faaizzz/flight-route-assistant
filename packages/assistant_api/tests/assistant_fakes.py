@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import contextmanager
 from typing import Any
 
-from assistant_api.domain import Completed, Message, Token, TurnContext, TurnEvent
+from assistant_api.domain import Completed, Message, Score, Token, TurnContext, TurnEvent
 
 
 class FakeAgentRuntime:
@@ -53,8 +53,12 @@ class RecordingTelemetry:
 
     def __init__(self) -> None:
         self.turns: list[dict[str, Any]] = []
-        self.scores: list[dict[str, Any]] = []
+        self.batches: list[dict[str, Any]] = []  # one entry per score() call
         self.flushed = 0
+
+    @property
+    def scores(self) -> list[Score]:
+        return [s for batch in self.batches for s in batch["scores"]]
 
     @contextmanager
     def turn(self, ctx: TurnContext, input: str):  # noqa: A002
@@ -63,20 +67,26 @@ class RecordingTelemetry:
 
         class Handle:
             trace_id = uuid.uuid4().hex
+            observation_id = uuid.uuid4().hex[:16]
 
-            def end(self_, output: str, usage: dict[str, Any] | None = None) -> None:  # noqa: N805
-                record["output"], record["usage"] = output, usage
+            def end(
+                self_,
+                output: str,
+                usage: dict[str, Any] | None = None,
+                outcome: str = "",  # noqa: N805
+            ) -> None:
+                record["output"], record["usage"], record["outcome"] = output, usage, outcome
 
-        record["trace_id"] = Handle.trace_id
+        record["trace_id"], record["observation_id"] = Handle.trace_id, Handle.observation_id
         try:
             yield Handle()
         finally:
             record["closed"] = True
 
-    async def score(
-        self, trace_id: str, name: str, value: float, comment: str | None = None
-    ) -> None:
-        self.scores.append({"trace_id": trace_id, "name": name, "value": value, "comment": comment})
+    async def score(self, trace_id: str, scores: Sequence[Score], observation_id: str = "") -> None:
+        self.batches.append(
+            {"trace_id": trace_id, "observation_id": observation_id, "scores": list(scores)}
+        )
 
     def flush(self) -> None:
         self.flushed += 1

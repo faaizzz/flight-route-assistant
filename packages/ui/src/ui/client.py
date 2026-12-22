@@ -49,14 +49,16 @@ def stream_chat(
 
 
 def send_feedback(
-    base_url: str, trace_id: str, value: int, transport: httpx.BaseTransport | None = None
+    base_url: str,
+    trace_id: str,
+    value: int,
+    comment: str | None = None,
+    transport: httpx.BaseTransport | None = None,
 ) -> bool:
+    body = {"trace_id": trace_id, "value": value, **({"comment": comment} if comment else {})}
     try:
         with httpx.Client(base_url=base_url, timeout=5, transport=transport) as c:
-            return (
-                c.post("/v1/feedback", json={"trace_id": trace_id, "value": value}).status_code
-                == 202
-            )
+            return c.post("/v1/feedback", json=body).status_code == 202
     except httpx.HTTPError:
         return False
 
