@@ -16,3 +16,46 @@ def test_ambiguous_cities():
     for city in ("Portland", "San Jose", "Santiago", "Birmingham", "Valencia"):
         assert rd.find_direct_routes(city, "Lisbon")["status"] == "ambiguous", city
     assert rd.find_direct_routes("London", "Lisbon")["status"] == "ok"
+
+
+SOUTH_AMERICA = [
+    "Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Ecuador", "Guyana", "Paraguay",
+    "Peru", "Suriname", "Uruguay", "Venezuela",
+]  # fmt: skip
+
+
+def test_lisbon_destination_counts():
+    out = discovery().list_destinations("LIS")
+    assert out["totals"]["destinations"] == 103
+    assert len(out["totals"]["countries"]) == 39
+    assert out["result_count"] == 100 and out["truncated"]  # the default limit
+    assert sum(out["totals"]["countries"].values()) == 103
+
+
+def test_lisbon_to_south_america():
+    out = discovery().list_destinations("LIS", countries=SOUTH_AMERICA, limit=300)
+    assert {d["code"] for d in out["results"]} == {
+        "BSB", "CCS", "CNF", "FOR", "GIG", "GRU", "NAT", "POA", "REC", "SSA", "VCP",
+    }  # fmt: skip
+    assert out["totals"]["destinations"] == 11 and not out["truncated"]
+    assert set(out["totals"]["countries"]) == {"Brazil", "Venezuela"}
+    assert any(
+        w.startswith("No direct destinations from LIS in: Argentina") for w in out["warnings"]
+    )
+
+
+def test_berlin_expands_to_both_airports_without_double_counting():
+    rd = discovery()
+    assert rd.list_destinations("Berlin")["totals"]["destinations"] == 142
+    assert rd.list_destinations("TXL")["totals"]["destinations"] == 109
+    assert rd.list_destinations("SXF")["totals"]["destinations"] == 69
+
+
+def test_frankfurt_limit_300_is_complete_and_limit_10_still_counts_everything():
+    rd = discovery()
+    full = rd.list_destinations("FRA", limit=300)
+    assert full["result_count"] == full["totals"]["destinations"] == 239 and not full["truncated"]
+    part = rd.list_destinations("FRA", limit=10)
+    assert part["truncated"] and part["result_count"] == 10
+    assert part["totals"]["destinations"] == 239
+    assert part["results"] == full["results"][:10]

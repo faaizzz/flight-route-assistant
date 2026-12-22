@@ -1,8 +1,8 @@
-"""route-mcp use cases: the four tools' logic and the one result envelope (stdlib only)."""
+"""route-mcp use cases: the five tools' logic and the one result envelope (stdlib only)."""
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any, Literal, NotRequired, TypedDict
 
 from route_mcp.aliases import AIRPORT_NOTES
@@ -30,6 +30,7 @@ CONNECTION_NOTE = (
 )
 MAX_TEXT = 100
 MAX_LIMIT = 50
+MAX_DESTINATIONS = 300  # list_destinations: the busiest hub (FRA) has 239
 
 
 # --- result shapes (TypedDicts: typed output schemas without any framework in the core) ---------
@@ -70,6 +71,25 @@ class OneStop(TypedDict):
     note: str
 
 
+# "from" is a keyword, hence the functional syntax. Compact on purpose: a hub has 239 of these.
+Destination = TypedDict(
+    "Destination",
+    {
+        "code": str,
+        "city": str,
+        "country": str,
+        "from": list[str],  # codes of the origin airports that serve it
+        "airlines": list[str],  # "TAP Portugal (TP)"
+        "codeshare_only": list[str],  # airlines whose rows to this airport are all codeshares
+    },
+)
+
+
+class Totals(TypedDict):
+    destinations: int  # over the whole filtered set, before the limit
+    countries: dict[str, int]  # destinations per country, most first
+
+
 class CandidateInfo(TypedDict):
     input: str | None
     city: str
@@ -98,6 +118,7 @@ class Envelope[T](TypedDict):
     warnings: list[str]
     candidates: NotRequired[list[CandidateInfo]]
     resolved: NotRequired[dict[str, list[str]]]
+    totals: NotRequired[Totals]
 
 
 def envelope(
@@ -109,6 +130,7 @@ def envelope(
     warnings: list[str] | None = None,
     candidates: list[CandidateInfo] | None = None,
     resolved: dict[str, list[str]] | None = None,
+    totals: Totals | None = None,
 ) -> Envelope[Any]:
     out: Envelope[Any] = {
         "status": status,  # type: ignore[typeddict-item]
@@ -124,6 +146,8 @@ def envelope(
         out["candidates"] = candidates
     if resolved:
         out["resolved"] = resolved
+    if totals is not None:
+        out["totals"] = totals
     return out
 
 
@@ -136,10 +160,17 @@ def _text(value: str | None, name: str) -> str:
     return value
 
 
-def _limit(value: int, name: str = "limit") -> int:
-    if not 1 <= value <= MAX_LIMIT:
-        raise InvalidQuery(f"{name} must be between 1 and {MAX_LIMIT}")
+def _limit(value: int, name: str = "limit", maximum: int = MAX_LIMIT) -> int:
+    if not 1 <= value <= maximum:
+        raise InvalidQuery(f"{name} must be between 1 and {maximum}")
     return value
+
+
+def _airline_label(a: AirlineInfo) -> str:
+    """ "TAP Portugal (TP)"; unknown airlines already carry their code in the name."""
+    if not a["iata"] or a["name"].endswith(f"({a['iata']})"):
+        return a["name"]
+    return f"{a['name']} ({a['iata']})"
 
 
 def _resolved(o: Resolution, d: Resolution) -> dict[str, list[str]]:
@@ -192,25 +223,31 @@ class RouteDiscovery:
     def _notes(self, airports: list[Airport]) -> list[str]:
         return [f"{a.code}: {AIRPORT_NOTES[a.iata]}" for a in airports if a.iata in AIRPORT_NOTES]
 
+    def _unresolved(self, places: list[tuple[str, str, Resolution]]) -> Envelope[Any] | None:
+        """A ready envelope when any place (field name, user input, resolution) is not ok."""
+        if all(r.status == "ok" for _, _, r in places):
+            return None
+        warnings = [f"{field}: {w}" for field, _, r in places for w in r.warnings]
+        cands = [
+            c for field, text, r in places if r.status == "ambiguous"
+            for c in self._candidates(text, r)
+        ]  # fmt: skip
+        if cands:
+            hint = " / ".join(f"{field}_country" for field, _, _ in places)
+            warnings.append(
+                "Ask the user which place they mean, or call again with an IATA code or the "
+                f"{hint} argument."
+            )
+        return self._env("ambiguous" if cands else "not_found", [], warnings=warnings,
+                         candidates=cands)  # fmt: skip
+
     def _resolve_pair(
         self, origin: str, destination: str, o_country: str | None, d_country: str | None
     ) -> tuple[Resolution, Resolution, Envelope[Any] | None]:
         """Resolve both places; the third item is a ready envelope when either one is not ok."""
         o = self.places.resolve(_text(origin, "origin"), o_country)
         d = self.places.resolve(_text(destination, "destination"), d_country)
-        if "ok" == o.status == d.status:
-            return o, d, None
-        warnings = [f"origin: {w}" for w in o.warnings] + [f"destination: {w}" for w in d.warnings]
-        cands = (self._candidates(origin, o) if o.status == "ambiguous" else []) + (
-            self._candidates(destination, d) if d.status == "ambiguous" else []
-        )
-        status = "ambiguous" if cands else "not_found"
-        if cands:
-            warnings.append(
-                "Ask the user which place they mean, or call again with an IATA code or the "
-                "origin_country / destination_country argument."
-            )
-        return o, d, self._env(status, [], warnings=warnings, candidates=cands)
+        return o, d, self._unresolved([("origin", origin, o), ("destination", destination, d)])
 
     # -- tools -------------------------------------------------------------------------------
     def find_airports(
@@ -282,6 +319,73 @@ class RouteDiscovery:
         codes = {normalise(c) for c in (r.airline_code, airline and airline.iata,
                                         airline and airline.icao) if c}  # fmt: skip
         return wanted in codes or bool(airline and wanted in normalise(airline.name))
+
+    def list_destinations(
+        self,
+        origin: str,
+        countries: list[str] | None = None,
+        airline: str | None = None,
+        limit: int = 100,
+        origin_country: str | None = None,
+    ) -> Envelope[Destination]:
+        """Every direct destination airport of an origin (a city expands to its airports)."""
+        limit = _limit(limit, maximum=MAX_DESTINATIONS)
+        o = self.places.resolve(_text(origin, "origin"), origin_country)
+        if early := self._unresolved([("origin", origin, o)]):
+            return early
+        resolved = {"origin": [a.code for a in o.airports]}
+        warnings = list(o.warnings)
+        keys: dict[str, str] = {}  # normalised country -> the name the user gave
+        for name in countries or []:
+            key = self.places.country_key(_text(name, "countries"))
+            if key is None:
+                warnings.append(f"Unknown country '{name}'.")
+            else:
+                keys.setdefault(key, name.strip())
+        if countries and not keys:
+            warnings.append("None of the given countries is known, so no destinations are listed.")
+            return self._env("not_found", [], warnings=warnings, resolved=resolved)
+
+        wanted = normalise(airline) if airline and airline.strip() else None
+        origin_ids = {a.id for a in o.airports}
+        by_dest: dict[int, list[Route]] = defaultdict(list)
+        for a in o.airports:
+            for r in self.data.routes_from(a.id):
+                if r.stops == 0 and r.dst not in origin_ids and (
+                    not wanted or self._is_airline(r, wanted)
+                ):  # fmt: skip
+                    by_dest[r.dst].append(r)
+        found: list[Destination] = []
+        for dst_id, routes in by_dest.items():
+            dest = self.data.airport_by_id(dst_id)
+            if dest is None or (keys and normalise(dest.country) not in keys):
+                continue
+            airlines = self._airlines(routes)
+            sources = {r.src for r in routes}
+            found.append({
+                "code": dest.code, "city": dest.city, "country": dest.country,
+                "from": [a.code for a in o.airports if a.id in sources],
+                "airlines": [_airline_label(x) for x in airlines if not x["codeshare"]],
+                "codeshare_only": [_airline_label(x) for x in airlines if x["codeshare"]],
+            })  # fmt: skip
+        found.sort(key=lambda d: (-len(d["airlines"]) - len(d["codeshare_only"]), d["code"]))
+        per_country = Counter(d["country"] for d in found)
+        totals: Totals = {
+            "destinations": len(found),
+            "countries": dict(sorted(per_country.items(), key=lambda kv: (-kv[1], kv[0]))),
+        }
+        scope = f" with airline '{airline}'" if wanted else ""
+        if keys:
+            present = {normalise(c) for c in per_country}
+            missing = [name for key, name in keys.items() if key not in present]
+            if missing:
+                warnings.append(f"No direct destinations from {origin}{scope} in: "
+                                f"{', '.join(missing)}.")  # fmt: skip
+        elif not found:
+            warnings.append(f"No direct destinations from {origin}{scope} in this dataset.")
+        warnings += self._notes(list(o.airports))
+        return self._env("ok", found[:limit], truncated=len(found) > limit, warnings=warnings,
+                         resolved=resolved, totals=totals)  # fmt: skip
 
     def suggest_alternatives(
         self,

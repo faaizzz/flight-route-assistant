@@ -64,6 +64,22 @@ async def test_invalid_input_is_a_tool_error(client):
     assert res.is_error
 
 
+async def test_list_destinations_tool(client):
+    res = await client.call_tool(
+        "list_destinations", {"origin": "LIS", "countries": ["Brazil"], "limit": 3}
+    )
+    data = res.structured_content
+    assert data["status"] == "ok" and data["truncated"] and data["result_count"] == 3
+    assert data["totals"]["countries"] == {"Brazil": data["totals"]["destinations"]}
+    assert set(data["results"][0]) == {
+        "code", "city", "country", "from", "airlines", "codeshare_only",
+    }  # fmt: skip
+    assert json.loads(res.content[0].text)["totals"] == data["totals"]
+    for bad in ({"origin": "LIS", "limit": 301}, {"origin": "LIS", "limit": 0}, {"origin": ""}):
+        res = await client.call_tool("list_destinations", bad, raise_on_error=False)
+        assert res.is_error, bad
+
+
 async def test_dataset_info_tool(client):
     res = await client.call_tool("get_dataset_info", {})
     assert res.structured_content["results"][0]["license"].startswith("Open Database")

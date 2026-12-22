@@ -1,6 +1,7 @@
 import pytest
-from route_fakes import discovery
-from route_mcp.domain import InvalidQuery
+from route_fakes import FakeRouteData, airport, discovery
+from route_mcp.domain import InvalidQuery, Route
+from route_mcp.use_cases import RouteDiscovery
 
 ENVELOPE_KEYS = {
     "status", "results", "result_count", "truncated", "data_notice", "dataset_version",
@@ -152,3 +153,133 @@ def test_dataset_info(rd):
     assert "ODbL" in info["license"]
     assert info["counts"]["routes_skipped"] == 571
     assert any("Berlin Brandenburg" in x for x in info["limitations"])
+
+
+# --- list_destinations on a tiny hand-made network ---------------------------------------------
+def _route(airline: int, src: int, dst: int, codeshare: bool = False, stops: int = 0) -> Route:
+    return Route(airline, "XYZ"[airline - 1] * 2, src, dst, codeshare, stops)
+
+
+@pytest.fixture(scope="module")
+def net() -> RouteDiscovery:
+    """Origin City has two airports (1, 2); 3 Chile, 4 Peru, 5 USA, 6 Chile (stops only)."""
+    airports = [
+        airport(1, "ORA", "Origin City", "Ruritania"),
+        airport(2, "ORB", "Origin City", "Ruritania"),
+        airport(3, "DCH", "Chilean Town", "Chile"),
+        airport(4, "DPE", "Peruvian Town", "Peru"),
+        airport(5, "DUS", "Texan Town", "United States"),
+        airport(6, "DXX", "Stop Town", "Chile"),
+        airport(7, "SA1", "Springfield", "United States"),
+        airport(8, "SA2", "Springfield", "Canada"),
+    ]
+    routes = [
+        _route(1, 1, 3), _route(2, 2, 3),  # one destination served from both origin airports
+        _route(1, 1, 4, codeshare=True), _route(2, 1, 4),  # X is codeshare only, Y operates
+        _route(3, 1, 5), _route(3, 1, 6, stops=1),  # a one-stop row is no direct destination
+        _route(1, 1, 2), _route(1, 2, 1),  # between the two origin airports: not a destination
+        _route(1, 7, 3), _route(1, 8, 3),  # two Springfields with equal traffic
+    ]  # fmt: skip
+    return RouteDiscovery(FakeRouteData(airports, routes), "fake")
+
+
+def test_destinations_codeshare_split_dedupe_and_order(net):
+    out = net.list_destinations("Origin City")
+    assert out.keys() >= ENVELOPE_KEYS
+    assert out["status"] == "ok"
+    assert out["resolved"] == {"origin": ["ORA", "ORB"]}
+    assert [d["code"] for d in out["results"]] == ["DCH", "DPE", "DUS"]  # most airlines, then code
+    dch, dpe, dus = out["results"]
+    assert dch == {
+        "code": "DCH", "city": "Chilean Town", "country": "Chile", "from": ["ORA", "ORB"],
+        "airlines": ["Unknown airline (XX)", "Unknown airline (YY)"], "codeshare_only": [],
+    }  # fmt: skip
+    assert (dpe["airlines"], dpe["codeshare_only"]) == (
+        ["Unknown airline (YY)"], ["Unknown airline (XX)"]
+    )  # fmt: skip
+    assert dpe["from"] == ["ORA"] and dus["airlines"] == ["Unknown airline (ZZ)"]
+    assert out["totals"] == {
+        "destinations": 3,
+        "countries": {"Chile": 1, "Peru": 1, "United States": 1},
+    }
+    assert not out["truncated"] and out["warnings"] == []
+
+
+def test_destinations_limit_truncates_but_totals_stay_exact(net):
+    out = net.list_destinations("Origin City", limit=1)
+    assert out["truncated"] and out["result_count"] == 1
+    assert out["totals"]["destinations"] == 3
+
+
+@pytest.mark.parametrize("limit", [0, 301, -1])
+def test_destinations_bad_limit(net, limit):
+    with pytest.raises(InvalidQuery, match="between 1 and 300"):
+        net.list_destinations("Origin City", limit=limit)
+    with pytest.raises(InvalidQuery, match="origin must not be empty"):
+        net.list_destinations(" ")
+
+
+def test_destinations_country_alias_and_close_spelling(net):
+    out = net.list_destinations("Origin City", countries=["USA", "Perú"])
+    assert [d["code"] for d in out["results"]] == ["DPE", "DUS"]
+    assert out["totals"]["countries"] == {"Peru": 1, "United States": 1}
+    assert out["warnings"] == []
+
+
+def test_destinations_unknown_country_is_named_and_the_rest_still_filters(net):
+    out = net.list_destinations("Origin City", countries=["Chile", "Atlantis"])
+    assert out["status"] == "ok"
+    assert [d["code"] for d in out["results"]] == ["DCH"]
+    assert out["warnings"] == ["Unknown country 'Atlantis'."]
+
+
+def test_destinations_all_countries_unknown_is_not_found_never_unfiltered(net):
+    out = net.list_destinations("Origin City", countries=["Atlantis", "Mordor"])
+    assert out["status"] == "not_found" and out["results"] == [] and "totals" not in out
+    assert "Unknown country 'Atlantis'." in out["warnings"]
+    assert "Unknown country 'Mordor'." in out["warnings"]
+
+
+def test_destinations_countries_without_a_destination_get_one_warning(net):
+    out = net.list_destinations("Origin City", countries=["Chile", "Ruritania", "Canada"])
+    assert [d["code"] for d in out["results"]] == ["DCH"]
+    assert out["warnings"] == ["No direct destinations from Origin City in: Ruritania, Canada."]
+    none = net.list_destinations("Origin City", countries=["Ruritania"])
+    assert none["status"] == "ok" and none["results"] == []
+    assert none["totals"] == {"destinations": 0, "countries": {}}
+    assert none["warnings"] == ["No direct destinations from Origin City in: Ruritania."]
+
+
+def test_destinations_airline_filter(net):
+    out = net.list_destinations("Origin City", airline="YY")
+    assert [d["code"] for d in out["results"]] == ["DCH", "DPE"]
+    assert all(d["codeshare_only"] == [] for d in out["results"])  # X's rows are filtered out
+    assert out["results"][0]["from"] == ["ORB"]
+    nothing = net.list_destinations("Origin City", airline="Nobody")
+    assert nothing["status"] == "ok" and nothing["results"] == []
+    assert nothing["warnings"] == [
+        "No direct destinations from Origin City with airline 'Nobody' in this dataset."
+    ]
+
+
+def test_destinations_ambiguous_and_unknown_origin(net):
+    out = net.list_destinations("Springfield")
+    assert out["status"] == "ambiguous" and len(out["candidates"]) == 2
+    assert (
+        "origin_country" in out["warnings"][-1] and "destination_country" not in out["warnings"][-1]
+    )
+    assert net.list_destinations("Springfield", origin_country="Canada")["status"] == "ok"
+    assert net.list_destinations("Xyzzyx")["status"] == "not_found"
+
+
+def test_destinations_empty_origin_result_is_ok_with_a_warning(net):
+    out = net.list_destinations("DXX")  # only reached by a one-stop row, nothing leaves it
+    assert out["status"] == "ok" and out["results"] == [] and out["totals"]["destinations"] == 0
+    assert out["warnings"][-1] == "No direct destinations from DXX in this dataset."
+
+
+def test_destinations_on_the_real_data(rd):
+    out = rd.list_destinations("SXF")
+    assert out["status"] == "ok" and out["results"]
+    assert any("closed in 2020" in w.lower() for w in out["warnings"])  # airport note
+    assert "SXF" not in {d["code"] for d in out["results"]}

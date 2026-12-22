@@ -40,6 +40,23 @@
     },
     "read_only": true
   },
+  "list_destinations": {
+    "description_starts": "All direct (non-stop) destination airports from an origin, w",
+    "has_output_schema": true,
+    "input": {
+      "properties": [
+        "airline",
+        "countries",
+        "limit",
+        "origin",
+        "origin_country"
+      ],
+      "required": [
+        "origin"
+      ]
+    },
+    "read_only": true
+  },
   "suggest_alternative_routes": {
     "description_starts": "One-stop alternatives via a hub when there is no direct rout",
     "has_output_schema": true,

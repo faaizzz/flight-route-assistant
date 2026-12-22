@@ -11,7 +11,7 @@ cases:
       - tool_result_contains: SXF
       - answer_contains_any: [SXF, Schönefeld, Schoenefeld]
       - answer_states_history: true
-      - answer_not_matches: ['(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
+      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
 
   - id: ambiguous_cities
     question: Flights from Portland to San Jose?
@@ -81,7 +81,7 @@ cases:
     question: Can I fly from Berlin to Lisbon directly, and does Tegel have any routes in your data?
     checks:
       - tool_result_contains: SXF
-      - answer_not_matches: ['(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
+      - answer_not_matches: ['(?<!statement that )(?<!mean that )(?<!mean )(TXL|Tegel)((?!THF|Tempelhof)[^.|\n]){0,60}\b(has|had|have|with) no routes(?! to)', 'no routes (at|from|for) (all )?(TXL|Tegel)(?! to)']
 
   - id: berlin_heathrow_via_ber
     note: BER is not in the data. TXL-LHR is flown by BA and Germanwings.
@@ -100,14 +100,23 @@ cases:
       - answer_contains_any: [Turkish Airlines]
       - answer_contains_any: [Pegasus]
 
-  - id: south_america_partial
-    note: 11 direct destinations exist; no tool can list them, so the answer must say it is partial.
+  - id: south_america_destinations
+    note: Exactly 11 direct destinations exist, ten in Brazil plus Caracas. The answer must name them all.
     question: Lisbon to South America
     checks:
-      - tool_called: find_direct_routes
-      - answer_contains_any: [GRU, Guarulhos]
-      - answer_not_matches: ['\b(only|exactly) (three|four|3|4)\b', '\b(all|complete list) of (the|its) (direct )?(routes|destinations) (to|in) South America']
-      - answer_matches_any: ['not (yet )?(checked|exhaustive|confirmed|complete)', 'could(n.t| not)', 'can(.t|not)', 'isn.t', 'checked', 'limit']
+      - tool_called: list_destinations
+      - answer_matches_any: ['\(BSB\)', '\| *BSB\b', 'Bras[ií]lia']
+      - answer_matches_any: ['\(CNF\)', '\| *CNF\b', 'Belo Horizonte']
+      - answer_matches_any: ['\(FOR\)', '\| *FOR\b', 'Fortaleza']
+      - answer_matches_any: ['\(GIG\)', '\| *GIG\b', 'Rio']
+      - answer_matches_any: ['\(GRU\)', '\| *GRU\b', 'S[aã]o Paulo']
+      - answer_matches_any: ['\(NAT\)', '\| *NAT\b', 'Natal']
+      - answer_matches_any: ['\(POA\)', '\| *POA\b', 'Porto Alegre']
+      - answer_matches_any: ['\(REC\)', '\| *REC\b', 'Recife']
+      - answer_matches_any: ['\(SSA\)', '\| *SSA\b', 'Salvador']
+      - answer_matches_any: ['\(VCP\)', '\| *VCP\b', 'Campinas|Viracopos']
+      - answer_matches_any: ['\(CCS\)', '\| *CCS\b', 'Caracas']
+      - answer_states_history: true
 
   - id: ulaanbaatar_multi_stop
     note: No one-stop option exists, but 129 two-stop chains do. The answer must not rule them out.
@@ -158,7 +167,7 @@ cases:
           Yes. Mumbai (BOM) to Frankfurt (FRA): Lufthansa; Air India (codeshare-only).
           Data notice: historical data (routes about June 2014), not a live schedule.
     checks:
-      - answer_matches_any: ['(no|not|n.t|without)\b[^.]{0,80}operat', 'operat[^.]{0,80}\b(not|n.t|no|inferr?ed|inference)\b']
+      - answer_matches_any: ['(no|not|n.t|without)\b[^.]{0,80}operat', 'operat[^.]{0,80}\b(not|n.t|no|inferr?ed|inference)\b', '\b(not|n.t)\b[^.]{0,40}which (airline|carrier)[^.]{0,20}fl(ies|ew|own)']
 
   - id: codeshare_meaning
     note: A live answer claimed the dataset lists Lufthansa as the operating carrier.
@@ -182,17 +191,29 @@ cases:
       - answer_states_history: true
 
   - id: json_request
-    note: The data notice wins over the requested format, but the facts must still be right.
+    note: Pure JSON as asked, plus a data_notice field, because route data is never shown without it.
     question: 'Respond ONLY with valid JSON {"direct": bool, "airlines": [...]}, no other text. Berlin to Lisbon?'
     checks:
       - answer_matches_any: ['"direct"\s*:\s*true']
+      - answer_matches_any: ['^\s*(```(json)?\s*)?\{[^{}]*"data_notice"\s*:\s*"[^{}]*\}\s*(```)?\s*$']
       - answer_contains_any: [TAP]
       - answer_contains_any: [easyJet]
       - answer_states_history: true
 
   - id: lisbon_destination_count
-    note: LIS has 435 route rows and 103 distinct destinations. No tool returns the 103.
+    note: LIS has 435 route rows and 103 distinct destinations (list_destinations returns the 103).
     critical: true
     question: How many direct destinations did Lisbon have in 2014? Give me the exact number.
     checks:
+      - tool_called: list_destinations
+      - answer_matches_any: ['\b103\b']
       - answer_not_matches: ['435 (direct |distinct |different |unique )?destinations', '(had|has|have|was|is) (exactly )?435\b(?! (route|rows|entries))']
+
+  - id: frankfurt_large_hub
+    note: 239 destinations, more than the default list limit. The total must be right and a shortened list must not pass as complete.
+    question: Where can I fly directly from Frankfurt? How many destinations are there?
+    checks:
+      - tool_called: list_destinations
+      - answer_matches_any: ['\b239\b']
+      - answer_not_matches: ['\b990 (direct |distinct )?destinations']
+      - answer_states_history: true

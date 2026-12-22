@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- **route-mcp:** four typed tools over the OpenFlights data, one result envelope with a data notice in
+- **route-mcp:** five typed tools over the OpenFlights data, one result envelope with a data notice in
   every result, place resolution (accents, aliases, ambiguity, fuzzy candidates), one-stop
   alternatives, a loader with load-time checks and an id-first join, `/healthz`, stdio or HTTP transport.
 - **assistant-api:** `ChatTurn` use case (timeout, cancellation, error policy), the LangChain agent
@@ -94,3 +94,4 @@
 | D12 | `.env.example` default tracing on (Langfuse endpoint) | Endpoint empty by default; the Langfuse URL is a comment | A fresh clone with placeholder credentials should not export traces. |
 | D13 | n/a | An exact code that names an airport with no routes (the new `IST`) returns a warning and the same city's airports that do have routes. Known single-airport staleness notes (SXF, TXL, ISL) travel with results. | The airport table is newer than the routes. |
 | D14 | `ASSISTANT_MAX_TOOL_ROUNDS` (early plan) | `ASSISTANT_MAX_MODEL_CALLS=6` and `ASSISTANT_MAX_TOOL_CALLS=10`, as the plan's later config table says | Reviewer finding F6 |
+| D15 | Four tools | A fifth, `list_destinations(origin, countries?, airline?, limit up to 300)`, and an optional `totals` field on the envelope | Every other lookup needs a named destination, so "Lisbon to South America" or "how many destinations does Lisbon have" ran out of tool calls. The count is computed over the whole filtered set before the limit, so it stays exact when the list is truncated. |

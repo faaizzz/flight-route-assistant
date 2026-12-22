@@ -99,7 +99,7 @@ class Settings:
     turn_timeout_seconds: float = 60.0
     max_history_messages: int = 40
     max_concurrent_turns: int = 20
-    prompt_version: str = "v2"
+    prompt_version: str = "v3"
     sse_ping_seconds: float = 15.0
     # observability
     otlp_endpoint: str = ""

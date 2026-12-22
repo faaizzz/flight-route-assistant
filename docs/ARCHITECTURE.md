@@ -36,7 +36,7 @@ flowchart LR
   and scaled on its own.
 - **The assistant cannot touch the data.** The dataset (committed byte-exact in `data/openflights/`, ODbL, pinned commit with `SHA256SUMS`) is copied from the build context only into the `route-mcp` image, so builds need no network for data. The
   assistant has no file, dataset or external-system access except the LLM API and the MCP tools.
-- **Contract 1, MCP:** four typed tools with output schemas (`list_tools` is snapshot-tested).
+- **Contract 1, MCP:** five typed tools with output schemas (`list_tools` is snapshot-tested).
 - **Contract 2, SSE v1:** `token`, `tool_call`, `tool_result`, `final`, `error`; every payload has
   `"v": 1`. A hand-written transcript is in `docs/sse-v1-transcript.jsonl` and is validated against the
   wire models in a test.
@@ -106,12 +106,13 @@ sequenceDiagram
 ## 4. The tool envelope (route-mcp)
 
 Every tool returns `{status, results, result_count, truncated, data_notice, dataset_version,
-snapshot, warnings, candidates?, resolved?}`.
+snapshot, warnings, candidates?, resolved?, totals?}`. Only `list_destinations` sets `totals`.
 
 | Tool | Purpose |
 |---|---|
 | `find_airports(query?, country?, limit)` | by IATA/ICAO, city, name or country; ranked by match type, then traffic |
 | `find_direct_routes(origin, destination, airline?, limit, origin_country?, destination_country?)` | direct routes; a city expands to its airports; grouped per airport pair with airlines, codeshare flag and a confidence note |
+| `list_destinations(origin, countries?, airline?, limit, origin_country?)` | every direct destination airport of an origin, without naming one ("where can I fly from X", "X to South America" via `countries`, "how many destinations"); one row per destination airport with the origin airports and airlines serving it (codeshare-only listed apart); `totals` (destination count, per country) is exact even when `truncated`; limit up to 300 |
 | `suggest_alternative_routes(origin, destination, max_results, ...)` | one stop via a hub, ranked by detour ratio then airline count; "connection not verified" |
 | `get_dataset_info()` | source, ODbL license, snapshot dates, load counts, limitations |
 

@@ -28,7 +28,7 @@ from assistant_api.ports import AgentRuntime, Telemetry
 
 log = logging.getLogger(__name__)
 DATASET_NAME = "route-assistant-regression"
-ROUTE_TOOLS = ("find_direct_routes", "suggest_alternative_routes")
+ROUTE_TOOLS = ("find_direct_routes", "list_destinations", "suggest_alternative_routes")
 
 
 def _answer(events: Sequence[TurnEvent]) -> str:
